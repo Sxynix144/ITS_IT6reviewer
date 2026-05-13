@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITS Database Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Lora:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f2eb;--card:#fffdf8;--border:#d6cfc0;--border2:#bfb5a0;
+  --ink:#1a1510;--ink2:#5a5040;--ink3:#9a8f7a;
+  --green:#2d6a4f;--green-bg:#d8f3dc;
+  --red:#b5000a;--red-bg:#ffe4e4;
+  --amber:#8a6000;--amber-bg:#fff3cd;
+  --accent:#1a3a6b;--accent2:#c0392b;
+  --mono:'IBM Plex Mono',monospace;
+  --serif:'Lora',serif;
+  --sans:'Source Sans 3',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);min-height:100vh;padding:2rem 1rem}
+.wrap{max-width:760px;margin:0 auto}
+
+/* Header */
+.header{text-align:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:2px solid var(--border2)}
+.header h1{font-family:var(--serif);font-size:2rem;color:var(--accent);margin-bottom:.35rem}
+.header p{color:var(--ink2);font-size:.95rem}
+
+/* Progress */
+.progress-wrap{margin-bottom:1.25rem}
+.progress-bar-bg{background:var(--border);height:5px;border-radius:3px;overflow:hidden;margin-bottom:.6rem}
+.progress-bar{height:100%;background:var(--accent);border-radius:3px;transition:width .4s ease}
+.progress-meta{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--ink2);font-family:var(--mono)}
+.score-pill{background:var(--accent);color:#fff;padding:.15rem .65rem;border-radius:99px;font-size:.78rem}
+
+/* Card */
+.card{background:var(--card);border:1.5px solid var(--border2);border-radius:8px;padding:1.75rem;margin-bottom:1rem;box-shadow:2px 3px 0 var(--border2)}
+.q-meta{display:flex;align-items:center;gap:.6rem;margin-bottom:.85rem;flex-wrap:wrap}
+.q-num{font-family:var(--mono);font-size:.75rem;color:var(--ink3);font-weight:600;letter-spacing:.05em}
+.cat-tag{font-size:.68rem;font-weight:600;padding:.15rem .55rem;border-radius:3px;letter-spacing:.06em;text-transform:uppercase;border:1px solid}
+.cat-sql{background:#e8f0ff;color:#1a3a6b;border-color:#b0c4f0}
+.cat-ddl{background:#f0e8ff;color:#4a1a8b;border-color:#c4b0f0}
+.cat-keys{background:#e8fff0;color:#1a6b3a;border-color:#b0f0c4}
+.cat-tx{background:#fff3e8;color:#8b3a00;border-color:#f0c4a0}
+.cat-idx{background:#fffde8;color:#6b5500;border-color:#f0e4a0}
+.cat-norm{background:#ffe8f5;color:#6b1a50;border-color:#f0a0d4}
+.cat-sec{background:#e8f5ff;color:#005580;border-color:#a0d4f0}
+.cat-bak{background:#e8ffe8;color:#1a5500;border-color:#a0d4a0}
+.cat-view{background:#fff0e8;color:#7a2800;border-color:#f0c4a0}
+.q-text{font-family:var(--serif);font-size:1.05rem;line-height:1.65;color:var(--ink);margin-bottom:1.25rem}
+code{font-family:var(--mono);font-size:.85em;background:#f0ece4;padding:.1em .35em;border-radius:3px;color:var(--accent2)}
+pre.code-block{background:#f0ece4;border:1px solid var(--border);border-radius:5px;padding:.85rem 1rem;margin:.5rem 0 1rem;font-family:var(--mono);font-size:.82rem;line-height:1.55;overflow-x:auto;white-space:pre-wrap;color:#2a1a00}
+
+/* Image embed */
+.q-image{width:100%;max-width:480px;margin:.5rem 0 1rem;border:1px solid var(--border2);border-radius:5px;display:block}
+.img-caption{font-size:.78rem;color:var(--ink3);margin-bottom:1rem;font-style:italic}
+
+/* Options */
+.options{display:flex;flex-direction:column;gap:.55rem}
+.opt{display:flex;align-items:flex-start;gap:.75rem;padding:.8rem 1rem;background:var(--bg);border:1.5px solid var(--border);border-radius:5px;cursor:pointer;transition:border-color .12s,background .12s;text-align:left;width:100%;font-family:var(--sans);font-size:.93rem;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--accent);background:#edf2ff}
+.opt:disabled{cursor:default}
+.opt.correct{border-color:var(--green);background:var(--green-bg)}
+.opt.wrong{border-color:var(--red);background:var(--red-bg)}
+.opt.reveal{border-color:var(--green);background:var(--green-bg)}
+.opt-key{font-family:var(--mono);font-size:.75rem;font-weight:700;color:var(--ink3);min-width:20px;flex-shrink:0;padding-top:2px}
+.opt.correct .opt-key,.opt.reveal .opt-key{color:var(--green)}
+.opt.wrong .opt-key{color:var(--red)}
+.opt-txt{line-height:1.5}
+
+/* Feedback */
+.feedback{margin-top:.85rem;padding:.8rem 1rem;border-radius:5px;font-size:.88rem;line-height:1.6;display:none}
+.feedback.show{display:block}
+.feedback.correct{background:var(--green-bg);border:1px solid var(--green);color:#1a4a30}
+.feedback.wrong{background:var(--red-bg);border:1px solid var(--red);color:#700010}
+
+/* Buttons */
+.btn-row{display:flex;justify-content:flex-end;gap:.65rem;margin-top:1.1rem}
+.btn{padding:.55rem 1.35rem;border-radius:4px;border:none;font-family:var(--sans);font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .12s,transform .1s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1.5px solid var(--border2);color:var(--ink2)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.hidden{display:none}
+
+/* Results */
+.results{background:var(--card);border:1.5px solid var(--border2);border-radius:8px;padding:2.5rem;text-align:center;box-shadow:2px 3px 0 var(--border2)}
+.big-pct{font-family:var(--serif);font-size:4rem;font-weight:700;color:var(--accent);line-height:1}
+.grade-lbl{color:var(--ink2);margin:.5rem 0 1.5rem;font-size:1rem}
+.stats{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.75rem}
+.stat{background:var(--bg);border:1.5px solid var(--border);border-radius:5px;padding:.9rem 1.4rem;min-width:90px}
+.stat-val{font-family:var(--serif);font-size:1.6rem;font-weight:700}
+.stat-lbl{font-size:.72rem;color:var(--ink3);margin-top:.2rem;text-transform:uppercase;letter-spacing:.04em}
+.stat.g .stat-val{color:var(--green)}
+.stat.r .stat-val{color:var(--red)}
+.review{margin-top:1.75rem;text-align:left}
+.review h3{font-family:var(--serif);font-size:1rem;color:var(--ink2);padding-bottom:.5rem;border-bottom:1px solid var(--border);margin-bottom:1rem}
+.review-item{border-left:3px solid var(--red);padding:.75rem 1rem;background:var(--red-bg);border-radius:0 4px 4px 0;margin-bottom:.65rem}
+.review-item .rq{font-size:.88rem;color:var(--ink);margin-bottom:.35rem;line-height:1.5}
+.review-item .ry{font-size:.8rem;color:var(--red)}
+.review-item .rc{font-size:.8rem;color:var(--green);margin-top:.15rem}
+
+/* Table styling for questions with tables */
+.q-table{border-collapse:collapse;margin:.5rem 0 1rem;font-size:.85rem;font-family:var(--mono)}
+.q-table th{background:var(--border2);padding:.35rem .7rem;text-align:left;font-weight:600;border:1px solid var(--border2)}
+.q-table td{padding:.3rem .7rem;border:1px solid var(--border)}
+.q-table tr:nth-child(even) td{background:#f8f5f0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>ITS Database Quiz</h1>
+    <p>200 Questions · Based on the ITS Database Schoology Exam</p>
+  </div>
+
+  <div id="quiz-main">
+    <div class="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar" id="prog" style="width:0%"></div></div>
+      <div class="progress-meta">
+        <span id="prog-text">Question 1 of 200</span>
+        <span class="score-pill" id="score-live">Score: 0</span>
+      </div>
+    </div>
+    <div class="card" id="q-card">
+      <div class="q-meta">
+        <span class="q-num" id="q-num">Q001</span>
+        <span class="cat-tag" id="q-cat"></span>
+      </div>
+      <div class="q-text" id="q-text"></div>
+      <div id="q-extra"></div>
+      <div class="options" id="opts"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary hidden" id="btn-next" onclick="next()">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="results hidden" id="results">
+    <div class="big-pct" id="final-pct"></div>
+    <div class="grade-lbl" id="grade-lbl"></div>
+    <div class="stats">
+      <div class="stat g"><div class="stat-val" id="res-c"></div><div class="stat-lbl">Correct</div></div>
+      <div class="stat r"><div class="stat-val" id="res-w"></div><div class="stat-lbl">Wrong</div></div>
+      <div class="stat"><div class="stat-val" id="res-p"></div><div class="stat-lbl">Accuracy</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="restart()">↺ Restart Quiz</button>
+    <div class="review" id="review"></div>
+  </div>
+</div>
+
+<script>
+const CATS={sql:'cat-sql',ddl:'cat-ddl',keys:'cat-keys',tx:'cat-tx',idx:'cat-idx',norm:'cat-norm',sec:'cat-sec',bak:'cat-bak',view:'cat-view'};
+const CLAB={sql:'SQL Queries',ddl:'DDL / Tables',keys:'Keys & Integrity',tx:'Transactions',idx:'Indexes',norm:'Normalization',sec:'Security',bak:'Backup & Recovery',view:'Views & Procedures'};
+
+// extra HTML injected before options (tables, code blocks, images)
+function songTable(){
+  return `<table class="q-table"><tr><th>Column</th><th>Data Type</th></tr>
+  <tr><td>Name</td><td>VARCHAR(255)</td></tr>
+  <tr><td>Singer</td><td>VARCHAR(255)</td></tr>
+  <tr><td>YearWritten</td><td>DATE</td></tr>
+  <tr><td>CDsSold</td><td>INT</td></tr></table>`;
+}
+function carsTable(){
+  return `<table class="q-table"><tr><th>Car type</th><th>Car model</th><th>ColorId</th></tr>
+  <tr><td>Sedan</td><td>2-door</td><td>2</td></tr>
+  <tr><td>Truck</td><td>4-door</td><td>NULL</td></tr>
+  <tr><td>Minivan</td><td>3-door</td><td>1</td></tr></table>
+  <table class="q-table" style="margin-top:.5rem"><tr><th>Color</th><th>ColorID</th></tr>
+  <tr><td>Red</td><td>1</td></tr>
+  <tr><td>Gold</td><td>2</td></tr></table>`;
+}
+function productQtyTable(){
+  return `<table class="q-table"><tr><th>ID</th><th>Name</th><th>Quantity</th></tr>
+  <tr><td>1234</td><td>Spoon</td><td>33</td></tr>
+  <tr><td>2615</td><td>Fork</td><td>17</td></tr>
+  <tr><td>3781</td><td>Plate</td><td>20</td></tr>
+  <tr><td>4589</td><td>Cup</td><td>51</td></tr></table>`;
+}
+function productNullTable(){
+  return `<table class="q-table"><tr><th>ID</th><th>Name</th><th>Quantity</th></tr>
+  <tr><td>1234</td><td>Apples</td><td>33</td></tr>
+  <tr><td>2615</td><td>Oranges</td><td>0</td></tr>
+  <tr><td>3781</td><td>Pears</td><td>29</td></tr>
+  <tr><td>4589</td><td>Plums</td><td><em>NULL</em></td></tr></table>`;
+}
+function carsFullTable(){
+  return `<table class="q-table"><tr><th>Type</th><th>Color</th><th>Origin</th></tr>
+  <tr><td>Sedan</td><td>Red</td><td>Japan</td></tr>
+  <tr><td>Truck</td><td>Red</td><td>USA</td></tr>
+  <tr><td>Minivan</td><td>Silver</td><td>Japan</td></tr>
+  <tr><td>Hatchback</td><td>Red</td><td>Japan</td></tr>
+  <tr><td>Compact</td><td>Black</td><td>Japan</td></tr>
+  <tr><td>SUV</td><td>Silver</td><td>Germany</td></tr>
+  <tr><td>Convertible</td><td>Black</td><td>USA</td></tr>
+  <tr><td>Hybrid</td><td>Black</td><td>Germany</td></tr></table>`;
+}
+function productCatTable(){
+  return `<table class="q-table"><tr><th>ProductID</th><th>ProductCategory</th></tr>
+  <tr><td>32</td><td>books</td></tr>
+  <tr><td>25</td><td>books</td></tr>
+  <tr><td>67</td><td>movies</td></tr>
+  <tr><td>89</td><td>movies</td></tr></table>`;
+}
+function volunteerTable(){
+  return `<table class="q-table"><tr><th>Id</th><th>GivenName</th></tr>
+  <tr><td>1</td><td>Tia</td></tr>
+  <tr><td>2</td><td>Susana</td></tr>
+  <tr><td>3</td><td>Joey</td></tr></table>`;
+}
+function recipeTable(){
+  return `<table class="q-table"><tr><th>ID</th><th>RecipeName</th><th>PrimaryIngredient</th><th>Category</th></tr>
+  <tr><td>1</td><td>Chicken Parmesan</td><td>Chicken</td><td>Entree</td></tr>
+  <tr><td>2</td><td>Parmesan-Crusted Chicken Strips</td><td>Chicken</td><td>Entree</td></tr>
+  <tr><td>3</td><td>Spaghetti with Bacon</td><td>Bacon</td><td>Entree</td></tr>
+  <tr><td>4</td><td>Bacon Popcorn</td><td>Bacon</td><td>Snack</td></tr></table>`;
+}
+function productColorTable(){
+  return `<table class="q-table"><tr><th>ProductID</th><th>ProductName</th><th>Color1</th><th>Color2</th><th>Color3</th></tr>
+  <tr><td>4545</td><td>Shirt</td><td>Blue</td><td>Green</td><td>Purple</td></tr></table>`;
+}
+function authorTable(){
+  return `<p style="font-size:.85rem;color:var(--ink2);margin-bottom:.75rem">
+  <strong>Author table</strong> — Composite key: <code>AuthorID + TitleID</code><br>
+  Functional dependencies:<br>
+  &nbsp;&nbsp;AuthorID + TitleID → Royalty<br>
+  &nbsp;&nbsp;AuthorID → LiteraryAgent (partial dependency!)
+  </p>`;
+}
+function productFKTable(){
+  return `<table class="q-table"><tr><th>ProductID</th><th>ProductName</th><th>CategoryID</th></tr>
+  <tr><td>3296</td><td>Spoon</td><td>2222</td></tr>
+  <tr><td>1114</td><td>Chair</td><td>4444</td></tr></table>
+  <p style="font-size:.82rem;color:var(--ink2);margin-top:.35rem">ProductID = primary key &nbsp;|&nbsp; CategoryID = foreign key → Category table</p>`;
+}
+function stateAddrTable(){
+  return `<table class="q-table"><tr><th>State table</th><th></th></tr>
+  <tr><td>StateID</td><td>(UNIQUE)</td></tr></table>
+  <table class="q-table" style="margin-top:.5rem"><tr><th>Address table</th><th></th></tr>
+  <tr><td>AddressID</td><td>(UNIQUE)</td></tr>
+  <tr><td>StateID</td><td>(references State.StateID)</td></tr></table>`;
+}
+function chapterLangTable(){
+  return `<table class="q-table"><tr><th>Chapter</th><th></th></tr>
+  <tr><td>ChapterId</td><td>PK</td></tr>
+  <tr><td>City</td><td></td></tr>
+  <tr><td>Region</td><td></td></tr>
+  <tr><td>Country</td><td></td></tr></table>
+  <table class="q-table" style="margin-top:.5rem"><tr><th>Language</th><th></th></tr>
+  <tr><td>LanguageId</td><td>PK</td></tr>
+  <tr><td>LanguageName</td><td></td></tr></table>`;
+}
+function roadTable(){
+  return `<pre class="code-block">CREATE TABLE Road
+  (RoadID INTEGER NOT NULL,
+   Distance INTEGER NOT NULL)
+
+Existing data:
+RoadID: 1234 | Distance: 36  ← (to be inserted again)</pre>`;
+}
+
+const Q=[
+/* 01 */ {c:'sql',q:'JDBC API 2.0 defines five levels of transaction isolation for database concurrency control. Which of the following is the LOWEST level of transaction isolation?',o:['TRANSACTION_READ_COMMITTED','TRANSACTION_NONE','TRANSACTION_SERIALIZABLE','TRANSACTION_READ_UNCOMMITTED','TRANSACTION_REPEATABLE_READ'],a:1,e:'TRANSACTION_NONE is the lowest level — it means the driver does not support transactions at all.'},
+/* 02 */ {c:'idx',q:'Which of the following statements about rebuilding an index is true?',o:['The NOLOGGING and ONLINE keywords can never be used together.','The NOLOGGING and ONLINE keywords are always used together.','Without the ONLINE keyword the index is locked for any DML operation.','Without the ONLINE keyword the index is locked for the SELECT operation.'],a:2,e:'Without the ONLINE keyword, the index rebuild takes an exclusive lock that blocks INSERT, UPDATE, and DELETE (DML) operations.'},
+/* 03 */ {c:'sql',q:'The UNION keyword combines the results of two queries and returns only rows that appear in both result sets. The underlined word "UNION" should be replaced with:',o:['INTERSECT','JOIN','No change is needed','ALL'],a:0,e:'INTERSECT returns only rows that appear in BOTH result sets. UNION combines all rows from both and removes duplicates. The statement describes INTERSECT.'},
+/* 04 */ {c:'sec',q:'Which permission does a user need in order to run a stored procedure?',o:['RUN','ALLOW','EXECUTE','CALL'],a:2,e:'EXECUTE permission is required to run (call) a stored procedure in SQL Server.'},
+/* 05 */ {c:'view',q:'Which keyword must be included in a CREATE VIEW statement?',o:['WHERE','UPDATE','ORDER BY','SELECT'],a:3,e:'A view is defined by a SELECT statement. SELECT is mandatory in CREATE VIEW.'},
+/* 06 */ {c:'sql',q:'What statement is used to copy records from one table into an EXISTING table?',o:['SELECT','SELECT WITHIN','SELECT INTO','INSERT INTO … SELECT'],a:3,e:'INSERT INTO … SELECT copies rows from a source table into an already-existing target table.'},
+/* 07 */ {c:'tx',q:'You need to use a transaction to delete a volunteer (Id=13) from the Volunteer table to ensure data integrity. Which statement should you use?',
+  x:`<pre class="code-block">A. BEGIN TRANSACTION VolunteerDelete;
+   DELETE FROM Volunteer WHERE Id = 13;
+   COMMIT TRANSACTION VolunteerDelete;
+
+B. WHILE TRANSACTION VolunteerDelete;
+   DELETE FROM Volunteer WHERE Id = 13;
+   CATCH TRANSACTION VolunteerDelete;
+
+C. OPEN TRANSACTION VolunteerDelete;
+   DELETE FROM Volunteer WHERE Id = 13;
+   CLOSE TRANSACTION VolunteerDelete;
+
+D. UPDATE TRANSACTION VolunteerDelete;
+   DELETE FROM Volunteer WHERE Id = 13;
+   END TRANSACTION VolunteerDelete;</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:0,e:'BEGIN TRANSACTION starts the transaction; COMMIT TRANSACTION permanently saves the changes. OPEN/CLOSE and WHILE/CATCH are not valid transaction keywords.'},
+/* 08 */ {c:'idx',q:'Which type of index changes the physical order in which the data is stored in a table?',o:['Clustered','Non-clustered','Non-sequential','Sequential'],a:0,e:'A clustered index physically reorders the table rows to match the index order. Only one clustered index is allowed per table.'},
+/* 09 */ {c:'keys',q:'A key defines the amount of storage space that is allocated to a value in a column. The underlined word "key" should be replaced with:',o:['validator','data type','No change is needed','format'],a:1,e:'A data type defines the kind and amount of storage allocated to column values (e.g., INT = 4 bytes, VARCHAR(n) = up to n bytes).'},
+/* 10 */ {c:'keys',q:'Which of the following statements is TRUE about referential integrity?',o:['It checks that no component of a primary key can have a null value and no duplicate entries can exist.','It distinguishes between null values and zero entries.','It checks that no record in a child table can exist if its corresponding record is not available in the parent table.','It checks that the value of a primary key must be consistent throughout the life of an instance.'],a:2,e:'Referential integrity ensures child records always have a matching parent record — orphaned child records are prevented.'},
+/* 11 */ {c:'norm',q:'First Normal Form (1NF) requires that a database excludes:',o:['Duplicate rows','Repeating groups','Composite keys','Foreign keys'],a:1,e:'1NF requires no repeating groups (like Color1, Color2, Color3 columns). Each column should hold one atomic value.'},
+/* 12 */ {c:'norm',q:'Consider a distance education university. Each regional center has more than one study center. Each study center belongs to one regional center. What is the relationship between regional center and study center?',o:['There is no relationship.','One-to-one','One-to-many','Many-to-many'],a:2,e:'One regional center → many study centers = a one-to-many relationship.'},
+/* 13 */ {c:'sec',q:'You are the DBA of a MySQL server on Windows. All clients are local clients. For security, you want to disable connections from remote clients. Which step will you take?',o:['Start the server with the –shared-memory option.','Start the server with the –secure-auth option.','Start the server with the –skip-networking option.','Start the server with the –disable-networking option.'],a:2,e:'--skip-networking disables all TCP/IP connections, allowing only local socket (pipe) connections.'},
+/* 14 */ {c:'norm',q:'You need to normalize this recipe data to Third Normal Form (3NF). How many tables should you create?',
+  x:recipeTable(),
+  o:['1','2','3','4'],a:2,e:'3NF needs 3 tables: Recipe (ID, Name, IngredientID), Ingredient (ID, Name), Category (IngredientID, Category). This removes the transitive dependency Category → PrimaryIngredient.'},
+/* 15 */ {c:'bak',q:'You need to ensure that the system and MySQL time zones are based on the same information (zone files at /usr/share/zoneinfo). Which command is correct?',o:['shell> mysql_time_to_sql /usr/share/zoneinfo | mysql -u root mysql','shell> mysql_timezone_to_sql /usr/share/zoneinfo | mysql -u root mysql','shell> mysql_tz_to_sql /usr/share/zoneinfo | mysql -u root mysql','shell> mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root mysql'],a:3,e:'mysql_tzinfo_to_sql is the correct utility name. The path comes first, piped into the mysql client.'},
+/* 16 */ {c:'ddl',q:'What is NOT allowed in SQL object names?',o:['Special characters','Symbols','Spaces','Numbers'],a:2,e:'Spaces are not allowed in standard SQL object names without quoting/escaping them.'},
+/* 17 */ {c:'view',q:'You need to create a data model that is independent of a particular DBMS. Which database design will accomplish this?',o:['Application design','Physical database design','Logical database design','Conceptual database design'],a:3,e:'A conceptual database design is high-level and DBMS-independent — it models business requirements without implementation details.'},
+/* 18 */ {c:'view',q:'Which of the following are the main approaches in database design? (Choose three.)',o:['Top-down approach','Bottom-up approach','Middle approach','Inside-out approach'],a:0,e:'The three main approaches are: Top-down, Bottom-up, and Inside-out. "Middle approach" is not a recognized design approach.'},
+/* 19 */ {c:'norm',q:'You combine data from three tables into one table. The new table includes redundancy to optimize read performance. The data has been _______.',o:['No change is needed (denormalized)','Indexed','Normalized','Truncated'],a:0,e:'Denormalization intentionally combines tables and adds redundancy to speed up reads. The statement is already correct.'},
+/* 20 */ {c:'sql',q:'You need a SQL query to retrieve only the names of songs that sold more than 1000 CDs from the SongInformation table. Which query is correct?',
+  x:songTable(),
+  o:['SELECT Name FROM SongInformation WHERE CDsSold > 1000  (Option A)','SELECT Name FROM CDsSold WHERE CDsSold > 1000  (Option B)','SELECT * FROM SongInformation WHERE CDsSold = 1000  (Option C)','SELECT * FROM SongInformation  (Option D)'],a:0,e:'Option A: SELECT Name (only the name column) FROM SongInformation (correct table) WHERE CDsSold > 1000 (correct condition).'},
+/* 21 */ {c:'sql',q:'You run: SELECT * FROM Cars LEFT OUTER JOIN Colors ON Cars.ColorId = Colors.ColorID. How many rows does this return?',
+  x:carsTable(),
+  o:['6','0','2','3'],a:3,e:'LEFT OUTER JOIN returns all rows from the LEFT table (Cars = 3 rows), with NULLs for unmatched Color rows. Result: 3 rows.'},
+/* 22 */ {c:'ddl',q:'In SQL, an INSERT statement is used to add a:',o:['Table to a database.','Column to a table definition.','User to a database.','Row of data to a table.'],a:3,e:'INSERT is the DML command for adding new rows of data to a table.'},
+/* 23 */ {c:'sql',q:'Which statement best defines a syntax error?',o:['Causes tables to not appear correctly within a database','Prevents a table from being created','Prevents changes to a database from being completed','Causes a statement not to run'],a:3,e:'A syntax error violates SQL grammar rules and prevents the entire statement from executing at all.'},
+/* 24 */ {c:'keys',q:'A relational database management system employs the concept of a _______ to ensure that data entered into a field in a column is valid. (Replace "attribute")',o:['an index','a constraint','a primary key','No change is needed'],a:1,e:'A constraint (CHECK, NOT NULL, FOREIGN KEY, UNIQUE) enforces valid data entry rules on columns.'},
+/* 25 */ {c:'sql',q:'The UNION keyword combines the results of two queries and returns only rows that appear in both result sets. The underlined word "UNION" should be replaced with:',o:['INTERSECT','ALL','JOIN','No change is needed'],a:0,e:'INTERSECT returns only rows appearing in BOTH result sets. UNION combines all rows and removes duplicates.'},
+/* 26 */ {c:'idx',q:'Matching: Which statement about indexes is true for each type?',
+  x:`<table class="q-table"><tr><th>Index Type</th><th>Description</th></tr>
+  <tr><td>A — Clustered</td><td>Sorts and stores data rows in order based on key</td></tr>
+  <tr><td>B — Non-clustered</td><td>Defined on table using clustered index or heap (separate structure)</td></tr>
+  <tr><td>C — Unique</td><td>Ensures no duplicate values; every row is unique</td></tr>
+  <tr><td>D — Filtered</td><td>Optimized for queries selecting a small % of rows</td></tr></table>`,
+  o:['A=Clustered, B=Non-clustered, C=Unique, D=Filtered (correct matching)','A=Non-clustered, B=Clustered, C=Filtered, D=Unique','A=Unique, B=Filtered, C=Clustered, D=Non-clustered','A=Filtered, B=Unique, C=Non-clustered, D=Clustered'],a:0,e:'Clustered sorts rows physically; Non-clustered is a separate structure; Unique prevents duplicates; Filtered covers a subset of rows.'},
+/* 27 */ {c:'sql',q:'You need to write an UPDATE statement that sets InStock to "Yes" for a specific ProductID. Which clause should you use?',o:['WHERE','THAT','HAVING','GROUP BY'],a:0,e:'WHERE identifies which specific rows to update. Without it, the UPDATE affects every row in the table.'},
+/* 28 */ {c:'idx',q:'You want to index only orders with a sales total > $1000.00, and keep the index as small as possible. What type of index should you use?',o:['Clustered','XML','Filtered','Non-clustered'],a:2,e:'A filtered index only indexes rows meeting a WHERE predicate — smaller and faster than indexing the entire table.'},
+/* 29 */ {c:'view',q:'Views are database objects that contain ALL of the data in a database. The underlined word "Views" should be replaced with:',o:['Stored procedures','Tables','No change is needed','Queries'],a:1,e:'Tables are what physically store all data. Views are virtual — they reference data in tables.'},
+/* 30 */ {c:'bak',q:'At 3:00 PM you back up the database. At 4:00 PM you create a Customer table and import data. At 5:00 PM the server fails. You restore the 3:00 PM backup. What is the result?',o:['The script fails.','The Customer data no longer exists.','The Customer table no longer exists.','The Customer table exists but has no data.'],a:2,e:'Restoring the 3:00 PM backup reverts the database to its exact 3:00 PM state — the Customer table created at 4:00 PM did not exist yet.'},
+/* 31 */ {c:'bak',q:'Truncate is a database term used to describe the process of applying a backup to a damaged or corrupt database. The underlined word "Truncate" should be replaced with:',o:['Attach','No change is needed','Restore','Commit'],a:2,e:'RESTORE is the correct term for applying a backup to recover a damaged or corrupted database.'},
+/* 32 */ {c:'tx',q:'You assign User1 a set of permissions that include the WITH GRANT OPTION. This enables User1 to:',o:['View other users\' permissions.','Create new database users.','Request a log of permission use.','Delegate permissions to other users.'],a:3,e:'WITH GRANT OPTION allows User1 to pass their permissions on to other users.'},
+/* 33 */ {c:'sql',q:'You have an Employee table (columns: EmployeeID, EmployeeName). Which statement returns the number of rows?',
+  x:`<pre class="code-block">A. SELECT *
+      FROM Employee
+
+B. SELECT SUM(*)
+      FROM Employee
+
+C. SELECT COUNT(rows)
+      FROM Employee
+
+D. SELECT COUNT(*)
+      FROM Employee</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'SELECT COUNT(*) FROM Employee returns the total number of rows. SUM adds numeric values. SELECT * returns all data, not a count.'},
+/* 34 */ {c:'sql',q:'You need to list the name and price of each product, sorted by price from highest to lowest. Which statement should you use?',
+  x:`<pre class="code-block">A. SELECT Name, Price FROM Product ORDER BY Price DESC
+B. SELECT Name, Price FROM Product ORDER BY Price ASC
+C. SELECT Name, BOTTOM Price FROM Product
+D. SELECT Name, TOP Price FROM Product</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:0,e:'ORDER BY Price DESC sorts from highest to lowest (descending). ASC would be lowest to highest.'},
+/* 35 */ {c:'sec',q:'You need to disable User1\'s access to view data in the Customer table. Which statement should you use?',
+  x:`<pre class="code-block">A. REMOVE User1 FROM Customer
+B. REMOVE SELECT ON Customer FROM User1
+C. REVOKE SELECT ON Customer FROM User1
+D. REVOKE User1 FROM Customer</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:2,e:'REVOKE SELECT ON Customer FROM User1 is the correct syntax to remove SELECT (read) permission.'},
+/* 36 */ {c:'view',q:'Which is a management activity that allows the stages of a database application to be realized as efficiently and effectively as possible?',o:['Identifying information for objects','Object identification','Database planning','Requirements collection and analysis'],a:2,e:'Database planning is the management activity that defines how all database development stages will be realized effectively.'},
+/* 37 */ {c:'keys',q:'Which CREATE TABLE statement correctly creates a composite primary key for OrderID and OrderItemID?',
+  x:`<pre class="code-block">A. CREATE TABLE Order (OrderID INTEGER PRIMARY KEY, OrderItemID INTEGER PRIMARY KEY)
+B. CREATE TABLE Order (OrderID INTEGER, OrderItemID INTEGER, PRIMARY KEY OrderID, PRIMARY KEY OrderItemID)
+C. CREATE TABLE Order (OrderID INTEGER, OrderItemID INTEGER, PRIMARY KEY)
+D. CREATE TABLE Order (OrderID INTEGER, OrderItemID INTEGER, PRIMARY KEY(OrderID, OrderItemID))</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'A composite key is defined with PRIMARY KEY(col1, col2) at the end of the column definitions — not inline on each column.'},
+/* 38 */ {c:'sql',q:'What keyword removes records from a table?',o:['REMOVE','DROP','CANCEL','DELETE'],a:3,e:'DELETE removes rows from a table. DROP removes the entire table structure. REMOVE and CANCEL are not valid SQL keywords.'},
+/* 39 */ {c:'sql',q:'Create a query that returns a set of table data by using the UPDATE statement. The underlined word "UPDATE" should be replaced with:',o:['INSERT','SELECT','REPLACE','No change is needed'],a:1,e:'SELECT is the correct statement for querying/returning data. UPDATE modifies data, it does not return a result set.'},
+/* 40 */ {c:'sec',q:'Some users get error "client does not support authentication protocol requested by server" when connecting. You do NOT want to upgrade clients or server. Which step resolves the issue?',o:['Run the server with the –secure-auth option.','Run the server with the –old-password option.','Run the server with the –allow-old option.','Run the server with the –enable-old option.'],a:1,e:'--old-password makes the server use the old (pre-4.1) password hash format, compatible with old clients.'},
+/* 41 */ {c:'ddl',q:'John wants to insert records in a table where the database is structured in a fixed format. Which data model will he use?',o:['Network data model','Entity-Relationship Model','Relational model','Object relational data model'],a:2,e:'The relational model stores data in tables (fixed format rows and columns) and is the most common DBMS model.'},
+/* 42 */ {c:'sql',q:'What is the difference between a DELETE statement and a TRUNCATE TABLE statement?',o:['One can identify specific records to delete with DELETE; TRUNCATE deletes specific characters.','One can identify specific records to delete with TRUNCATE; DELETE deletes all data.','One can identify specific records to delete with DELETE; TRUNCATE deletes all data in a table.','One can identify specific records to delete with TRUNCATE; DELETE deletes all data.'],a:2,e:'DELETE + WHERE targets specific rows. TRUNCATE removes ALL rows and cannot be rolled back (it is DDL, auto-commits).'},
+/* 43 */ {c:'sec',q:'You suspect a user is executing unauthorized statements through stored procedures using SQL variant type parameters. You need to stop this with least impact on procedures in use. What should you do?',o:['Parse input for single quotes and block them.','Use type-specific and length-restricted parameters.','Audit all data handling activity on the table.','Replace stored procedures with ad hoc queries.'],a:1,e:'Type-specific and length-restricted parameters prevent SQL injection by rejecting values that do not match expected types/lengths.'},
+/* 44 */ {c:'ddl',q:'The CREATE TABLE command removes one or more table definitions and all data, indexes, triggers, constraints, and permissions. The underlined "CREATE TABLE" should be replaced with:',o:['DROP TABLE','TRUNCATE TABLE','No change is needed','ALTER TABLE'],a:0,e:'DROP TABLE is the DDL command that removes the entire table definition along with all data, indexes, triggers, and constraints.'},
+/* 45 */ {c:'sql',q:'You execute: SELECT EmployeeID, FirstName, DepartmentName FROM Employee, Department. This type of operation is called a:',o:['Intersection','Outer join','Cartesian product','Equi-join'],a:2,e:'Selecting from two tables with no JOIN condition creates a Cartesian product — every row from table A combined with every row from table B.'},
+/* 46 */ {c:'sec',q:'Which command should you use to give a user permission to READ data in a table?',o:['GRANT SELECT','ALLOW SELECT','PERMIT READ','LET READ'],a:0,e:'GRANT SELECT ON tablename TO username is the correct SQL syntax to grant read (SELECT) access.'},
+/* 47 */ {c:'view',q:'You want to ensure that anytime data in the Employees table is modified with an UPDATE statement, changes are recorded in EmployeeChanges. What should you create?',o:['A DDL trigger that queries the inserted table','A DML trigger that queries the updated table','A DML trigger that queries the inserted table','A DDL trigger that queries the updated table'],a:2,e:'A DML AFTER UPDATE trigger queries the logical "inserted" table which holds the new row values after an UPDATE.'},
+/* 48 */ {c:'ddl',q:'Mark issues: CREATE DATABASE \'24342\'. What will be the output?',o:['A database will be created.','An error — name must be combination of numerals and alphabets.','An error — name must begin with an alphabet in uppercase.','An error — name must begin with an alphabet.'],a:0,e:'In MySQL, database names CAN start with numbers when quoted. CREATE DATABASE \'24342\' is valid and creates the database.'},
+/* 49 */ {c:'sql',q:'You run: SELECT * FROM Cars LEFT OUTER JOIN Colors ON Cars.ColorId = Colors.ColorID (same Cars/Colors tables). How many rows are returned?',
+  x:carsTable(),
+  o:['6','0','2','3'],a:3,e:'LEFT OUTER JOIN returns all 3 rows from Cars (the LEFT table). Truck has NULL ColorId, so it gets NULL for Color columns but is still included.'},
+/* 50 */ {c:'sql',q:'What must be included in parentheses in an INSERT INTO … VALUES statement?',o:['Number of columns','Column types','Required fields (values)','Null values'],a:2,e:'The VALUES clause requires the actual data values for the columns, especially required (NOT NULL) fields.'},
+/* 51 */ {c:'ddl',q:'Which of the following statements about external tables is true?',o:['They can have indexes.','They can have constraints or triggers.','They cannot be written to with DML commands.','They cannot be used in joins, views, and subqueries.'],a:2,e:'External tables are read-only — they cannot be written to with DML commands (INSERT, UPDATE, DELETE).'},
+/* 52 */ {c:'sql',q:'You are writing a SELECT statement to find every product whose name contains a specific character. Which keyword should you use in the WHERE clause?',o:['INCLUDES','FIND','BETWEEN','LIKE'],a:3,e:'LIKE with wildcards (%) allows pattern matching: WHERE Name LIKE \'%glass%\'.'},
+/* 53 */ {c:'keys',q:'The charity needs to report on data that is related and exists in two tables. You need to establish a relationship between data in the two tables. Which constraint should you define?',o:['Link Key','Foreign Key','Index Key','Default Key'],a:1,e:'A foreign key constraint establishes and enforces a relationship between data in two tables.'},
+/* 54 */ {c:'view',q:'Which of the following are TRUE about stored procedures vs. functions? (Matching)',
+  x:`<table class="q-table"><tr><th>Statement</th><th>True/False</th></tr>
+  <tr><td>You can delete data using a stored procedure</td><td>TRUE</td></tr>
+  <tr><td>A function must have a return value</td><td>TRUE</td></tr>
+  <tr><td>A stored procedure must have a return value</td><td>FALSE</td></tr></table>`,
+  o:['Stored proc can delete: TRUE; Function must return: TRUE; Stored proc must return: FALSE','Stored proc can delete: FALSE; Function must return: TRUE; Stored proc must return: TRUE','Stored proc can delete: TRUE; Function must return: FALSE; Stored proc must return: TRUE','All three are TRUE'],a:0,e:'Stored procedures can contain any DML including DELETE. Functions MUST return a value. Stored procedures do NOT have to return a value.'},
+/* 55 */ {c:'bak',q:'After a server crash, you need to check the integrity of tables. For which table types does the CHECK TABLE command work? (Choose two.)',o:['InnoDB and MyISAM','FEDERATED and MERGE','InnoDB and FEDERATED','MyISAM and MERGE'],a:0,e:'CHECK TABLE works on InnoDB and MyISAM table types in MySQL for verifying integrity after a crash.'},
+/* 56 */ {c:'ddl',q:'You need to rename a column in a database table. Which DDL statement should you use?',o:['CREATE','ALTER','UPDATE','INSERT'],a:1,e:'ALTER TABLE with a RENAME COLUMN clause is used to rename a column. ALTER is the DDL command for modifying table structure.'},
+/* 57 */ {c:'sec',q:'The [client] computer is the first line of defense against SQL injections. The [s01.contoso.com] server should be formatted with NTFS to protect program, database, and log files from unauthorized access. These statements describe which components?',o:['client = first line of defense; s01.contoso.com = NTFS protection (correct matching)','client = NTFS protection; s01.contoso.com = first line of defense','Both are about NTFS protection','Both are about SQL injection defense'],a:0,e:'Client-side is the first defense against SQL injection. The SQL Server (s01.contoso.com) uses NTFS to protect data files.'},
+/* 58 */ {c:'ddl',q:'Remo creates a Product table. What are the TWO errors in this code?\n\nCREATE Product (\nProductID Char (10) NOT NULL,\nOrderID Char (10) NULL,\nProductName Varchar NOT NULL,\nPrimary key (OrderID, ProductID))',
+  x:`<pre class="code-block">CREATE Product (
+  ProductID Char(10) NOT NULL,
+  OrderID   Char(10) NULL,          ← OrderID is NULL
+  ProductName Varchar NOT NULL,     ← no length specified
+  Primary key (OrderID, ProductID))</pre>`,
+  o:['An attribute declared as a primary key cannot contain NULL values + ProductName declared as Varchar without width.','A table cannot have two primary keys + Varchar without width.','Each attribute should be defined as a primary key separately + NULL error.','Only Varchar without width is an error.'],a:0,e:'Two errors: (1) OrderID is in the primary key but declared NULL — PKs cannot be NULL. (2) ProductName Varchar has no length like VARCHAR(n).'},
+/* 59 */ {c:'ddl',q:'On which database structure does an INSERT statement operate?',o:['Role','Stored procedure','User','Table'],a:3,e:'INSERT adds rows of data directly to a TABLE. Tables are the only objects that store actual data rows.'},
+/* 60 */ {c:'idx',q:'While a clustered index is based on a ________, a nonclustered index can be based on any other field.',o:['column','foreign key field','row','primary key field'],a:3,e:'A clustered index is typically built on the primary key field. Non-clustered indexes can be built on any column.'},
+/* 61 */ {c:'view',q:'You want a DML trigger to PREVENT customers from being deleted. What code creates this trigger?',
+  x:`<pre class="code-block">Option B (correct):
+CREATE TRIGGER trgDeleteCustomer
+ON dbo.Customers
+AFTER DELETE
+AS
+IF (SELECT COUNT(*) FROM DELETED) > 0
+BEGIN
+  RAISERROR('Customers cannot be deleted.', 16, 10) WITH LOG
+  ROLLBACK TRANSACTION
+END</pre>`,
+  o:['AFTER DELETE trigger that checks DELETED table and does RAISERROR + ROLLBACK (Option B)','BEFORE DELETE trigger with RAISERROR (Option A)','AFTER DELETE trigger checking DELETED > 1 (Option C)','AFTER DELETE with just RAISERROR no check (Option D)'],a:0,e:'An AFTER DELETE DML trigger checks the DELETED logical table. If rows exist, it RAISERRORs and rolls back the deletion.'},
+/* 62 */ {c:'sql',q:'You need to change Tia\'s name to Kimberly in the Volunteer table. Which statement is correct?',
+  x:volunteerTable()+`<pre class="code-block">A. SET GivenName = 'Kimberly' FROM Volunteer WHERE GivenName = 'Tia'
+B. SET Volunteer TO GivenName = 'Kimberly' WHERE GivenName = 'Tia'
+C. UPDATE GivenName = 'Kimberly' FROM Volunteer WHERE GivenName = 'Tia'
+D. UPDATE Volunteer SET GivenName = 'Kimberly' WHERE GivenName = 'Tia'</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'Correct UPDATE syntax: UPDATE table SET column = value WHERE condition. Option D is the only correctly structured statement.'},
+/* 63 */ {c:'view',q:'Which statement BEST defines a view?',o:['a location within a database that stores general information','a stored statement that leads one to specific information','a location within a database that stores specific information','a stored statement that leads one to general information'],a:1,e:'A view is a stored SELECT statement (virtual table) that retrieves specific data dynamically from underlying tables.'},
+/* 64 */ {c:'idx',q:'One reason to add an index is to:',o:['Decrease storage space.','Improve performance of select statements.','Improve performance of insert statements.','Increase database security.'],a:1,e:'Indexes speed up SELECT queries. They actually slow down INSERT/UPDATE/DELETE because the index must also be updated.'},
+/* 65 */ {c:'sql',q:'You execute a SELECT with a nested SELECT (subquery). This statement is an example of a/an:',
+  x:`<pre class="code-block">SELECT DepartmentName
+FROM Department
+WHERE DepartmentID =
+  (SELECT DepartmentID FROM Employee WHERE EmployeeID = 1234)</pre>`,
+  o:['Outer join','Cartesian product','Subquery','Union'],a:2,e:'A subquery is a SELECT statement nested inside another SELECT. The inner query provides a value to the outer query.'},
+/* 66 */ {c:'ddl',q:'You need to store the contact information for each student in your school database. You should store each student\'s information in a:',o:['Row','Stored procedure','Variable','Function'],a:0,e:'Each student\'s information is one record stored as a ROW in a table. Columns represent individual fields (name, phone, etc.).'},
+/* 67 */ {c:'view',q:'You have a view that includes all Furniture products. You delete all Furniture products from the Product table. After this, the view\'s result set is:',o:['Archived','Deleted','Unchanged','Empty'],a:3,e:'Views dynamically query the underlying table. If the underlying data is deleted, the view returns an empty result set.'},
+/* 68 */ {c:'ddl',q:'Management instructs you to REMOVE an object from the relational database management system. Which statement should you use?',o:['CREATE','ALTER','SELECT','DROP'],a:3,e:'DROP is the DDL command to permanently remove database objects (tables, views, indexes, etc.).'},
+/* 69 */ {c:'ddl',q:'You have a table named Customer. You need to add a new column named District (INTEGER). Which statement should you use?',
+  x:`<pre class="code-block">A. MODIFY TABLE Customer ADD (District INTEGER)
+B. ALTER TABLE Customer MODIFY (District INTEGER)
+C. MODIFY TABLE Customer (District INTEGER)
+D. ALTER TABLE Customer ADD (District INTEGER)</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'Correct syntax: ALTER TABLE tablename ADD (columnname DATATYPE). MODIFY is not a standard SQL keyword for adding columns.'},
+/* 70 */ {c:'sql',q:'School attendance data: Brad has CourseID=4, Joe has CourseID=1, Susan has CourseID=2. Which CourseName matches Brad?',
+  x:`<table class="q-table"><tr><th>StudentID</th><th>StudentName</th><th>CourseID</th></tr>
+  <tr><td>1</td><td>Brad</td><td>4</td></tr>
+  <tr><td>2</td><td>Joe</td><td>1</td></tr>
+  <tr><td>3</td><td>Susan</td><td>2</td></tr></table>
+  <table class="q-table" style="margin-top:.5rem"><tr><th>CourseID</th><th>CourseName</th></tr>
+  <tr><td>1</td><td>Math</td></tr>
+  <tr><td>2</td><td>Science</td></tr>
+  <tr><td>3</td><td>Geography</td></tr>
+  <tr><td>4</td><td>Reading</td></tr>
+  <tr><td>5</td><td>History</td></tr></table>`,
+  o:['Brad=Reading, Joe=Math, Susan=Science (correct)','Brad=Math, Joe=Reading, Susan=Science','Brad=History, Joe=Math, Susan=Geography','Brad=Geography, Joe=Science, Susan=Math'],a:0,e:'CourseID 4 = Reading (Brad), CourseID 1 = Math (Joe), CourseID 2 = Science (Susan).'},
+/* 71 */ {c:'sql',q:'You need to write an UPDATE statement to change a specific product\'s name to "glass". What should you include in the update statement?',o:['LET ProductName = \'glass\'','ASSIGN ProductName = \'glass\'','EXEC ProductName = \'glass\'','SET ProductName = \'glass\''],a:3,e:'SET is the keyword used in UPDATE to assign new values: UPDATE table SET columnName = \'new value\'.'},
+/* 72 */ {c:'sql',q:'You execute DELETE FROM Student with no WHERE clause. The table has 100 rows. What is the result?',o:['All rows in the table will be deleted.','You will receive an error message.','All rows containing a NULL value in FirstName will be deleted.','All rows and the table definition will be deleted.'],a:0,e:'DELETE FROM table with no WHERE deletes ALL rows but keeps the table structure. Only DROP TABLE removes the structure.'},
+/* 73 */ {c:'sql',q:'You need to retrieve data from two related database tables based on a column that exists in both tables. Which command should you use?',o:['JOIN','INTERSECT','TRUNCATE','UNION'],a:0,e:'JOIN combines rows from two tables based on a related (shared) column between them.'},
+/* 74 */ {c:'sql',q:'You join Customer and Order tables using CustomerID. Results include ALL customers and their orders PLUS customers with no orders. Which type of join is this?',o:['Complete join','Outer join','Partial join','Inner join'],a:1,e:'An Outer Join (specifically LEFT OUTER JOIN) returns all rows from one table including those with no matching rows in the other table.'},
+/* 75 */ {c:'keys',q:'StateID is unique in the State table. The Address table references StateID from State. What role does StateID play in each table?',
+  x:stateAddrTable(),
+  o:['StateID = primary key in State table; StateID = foreign key in Address table','StateID = foreign key in State table; StateID = primary key in Address table','StateID = index in both tables','StateID = primary key in both tables'],a:0,e:'StateID uniquely identifies each state → primary key in State table. StateID in Address references the State table → foreign key.'},
+/* 76 */ {c:'keys',q:'Which of the following statements about tables are true? (Matching: Yes/No)',
+  x:`<table class="q-table"><tr><th>Statement</th><th>True?</th></tr>
+  <tr><td>Each value in a field (column) in a table must be unique</td><td>No (only primary key requires uniqueness)</td></tr>
+  <tr><td>Each row in a table must be unique</td><td>Yes (entity integrity)</td></tr>
+  <tr><td>Each column name in a table must be unique</td><td>Yes</td></tr></table>`,
+  o:['Values in a field unique=No; Rows unique=Yes; Column names unique=Yes','Values unique=Yes; Rows unique=Yes; Column names unique=No','Values unique=No; Rows unique=No; Column names unique=Yes','All three are Yes'],a:0,e:'Not every column value needs to be unique (only PKs/UNIQUE constraints). But each ROW and each COLUMN NAME must be unique.'},
+/* 77 */ {c:'keys',q:'Which key uniquely identifies a row in a table?',o:['local','primary','superkey','foreign'],a:1,e:'A primary key uniquely identifies each row in a table. It must be unique and never NULL.'},
+/* 78 */ {c:'sec',q:'Which commands can be used to change the authorization type in DB2 9? (Choose all that apply.)',o:['UPDATE DATABASE CONFIGURATION and UPDATE DBM CFG','RESET DATABASE CONFIGURATION only','SET AUTHORIZATION only','UPDATE DATABASE CONFIGURATION only'],a:0,e:'Both UPDATE DATABASE CONFIGURATION and UPDATE DBM CFG can change authorization settings in DB2 9.'},
+/* 79 */ {c:'sql',q:'You are writing an SQL statement to retrieve rows from a table. Which DML command should you use?',o:['OUTPUT','READ','GET','SELECT'],a:3,e:'SELECT is the DML command for querying/retrieving rows from a table.'},
+/* 80 */ {c:'keys',q:'You need to ensure that each record in the Sales table has a valid associated salesperson record in the Salesperson table. Which database object should you add to the Sales table?',o:['Nonclustered index','Foreign key','Clustered index','Primary key'],a:1,e:'A foreign key on Sales.SalespersonID referencing Salesperson.SalespersonID enforces referential integrity.'},
+/* 81 */ {c:'view',q:'A named group of SQL statements that can be executed in a database is called a:',o:['Subroutine','Formula','Method','Stored procedure'],a:3,e:'A stored procedure is a saved, named collection of SQL statements that can be called and reused.'},
+/* 82 */ {c:'keys',q:'Which constraint ensures a unique, non-null value in the ID column for each customer?',o:['DISTINCT','FOREIGN KEY','PRIMARY KEY','SEQUENTIAL'],a:2,e:'PRIMARY KEY enforces both UNIQUENESS and NOT NULL on a column, making it ideal for unique customer IDs.'},
+/* 83 */ {c:'sql',q:'You need to populate EmployeeCopy with data from an existing table Employee. Which statement should you use?',
+  x:`<pre class="code-block">A. SELECT * INTO EmployeeCopy
+   SELECT * FROM Employee
+
+B. INSERT * FROM Employee INTO EmployeeCopy
+
+C. COPY * INTO Employee SELECT * FROM Employee
+
+D. INSERT INTO EmployeeCopy
+   SELECT * FROM Employee</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'INSERT INTO EmployeeCopy SELECT * FROM Employee copies data from Employee into the existing EmployeeCopy table.'},
+/* 84 */ {c:'view',q:'Views are database objects that contain ALL of the data in a database. "Views" should be replaced with:',o:['Queries','No change is needed','Stored procedures','Tables'],a:3,e:'Tables are what physically contain all the data. Views are virtual — they retrieve data from tables dynamically.'},
+/* 85 */ {c:'view',q:'Which of the following is the process of creating a design for the database that will support the enterprise\'s operations and objectives?',o:['Application design','Database planning','Database design','Identifying relationships between objects'],a:2,e:'Database design is the process of creating a structure that supports the enterprise\'s data operations and objectives.'},
+/* 86 */ {c:'ddl',q:'You need to recommend a correct way to store volunteer data (given name, surname, telephone, email). What do you recommend?',o:['Create a view with columns named given name, surname, phone, email.','Create a table with columns named given name, surname, phone, email.','Create a view with rows named given name, surname, phone, email.','Create a table with rows named given name, surname, phone, email.'],a:1,e:'Data is stored in a TABLE with COLUMNS (not rows) named for each field. Views don\'t store data.'},
+/* 87 */ {c:'idx',q:'You have a Product table with one million rows and need to search by unique product ID. What will make this search most efficient?',o:['An index','A subquery','A cursor','A trigger'],a:0,e:'An index on the ProductID column dramatically speeds up lookups by product ID without scanning all rows.'},
+/* 88 */ {c:'keys',q:'You delete rows in the Order table. The corresponding rows in the OrderItem table are automatically deleted. This is an example of a/an:',o:['Inherited delete','Waterfall delete','Cascade delete','Functional delete'],a:2,e:'Cascade delete automatically removes child rows when their parent row is deleted, based on the foreign key relationship.'},
+/* 89 */ {c:'norm',q:'A table has a composite key (AuthorID + TitleID). LiteraryAgent depends only on AuthorID. Which normal form is violated?',
+  x:authorTable(),
+  o:['4NF','1NF','3NF','2NF'],a:3,e:'2NF requires all non-key attributes depend on the WHOLE composite key. LiteraryAgent depends only on AuthorID (partial dependency) → violates 2NF.'},
+/* 90 */ {c:'view',q:'Which category of SQL statements is used to ADD, REMOVE, and MODIFY database structures?',o:['Data control language (DCL)','Data manipulation language (DML)','Data definition language (DDL)','Data access language (DAL)'],a:2,e:'DDL (Data Definition Language) — CREATE, ALTER, DROP — manages database object structures.'},
+/* 91 */ {c:'sql',q:'You execute: DELETE FROM Order WHERE CustomerID = 209. What is the result?',o:['The first order for CustomerID 209 is deleted.','All orders for 209 are deleted AND CustomerID 209 is deleted from Customer table.','All orders for CustomerID 209 are deleted from the Order table.','CustomerID 209 is deleted from the Customer table.'],a:2,e:'DELETE FROM Order WHERE CustomerID = 209 deletes only from the Order table rows matching that CustomerID. The Customer table is untouched.'},
+/* 92 */ {c:'ddl',q:'You are creating a table. The AccountNumber column uses values that always consist of one letter and four digits (e.g., A1234). Which data type should you use?',o:['BYTE','DOUBLE','SMALLINT','CHAR'],a:3,e:'CHAR stores fixed-length character strings. Since account numbers are always the same length (5 chars), CHAR is ideal.'},
+/* 93 */ {c:'ddl',q:'Which command should you use to add a column to an existing table?',o:['ALTER','UPDATE','INSERT','MODIFY'],a:0,e:'ALTER TABLE is the DDL command for modifying existing table structure — adding, removing, or changing columns.'},
+/* 94 */ {c:'ddl',q:'The _______ model for database management is based on first-order predicate logic.',o:['Truncate','Relational','Traditional','Network'],a:1,e:'The relational model is based on first-order predicate logic, where data is organized into tables (relations).'},
+/* 95 */ {c:'sql',q:'Before running a DELETE statement, it is always a good idea to run a _______ statement on the table.',o:['SELECT','DROP','INSERT','UPDATE'],a:0,e:'Always run a SELECT with the same WHERE clause first to preview exactly which rows will be affected by the DELETE.'},
+/* 96 */ {c:'ddl',q:'You need to store product quantities and minimize storage space. Which data type should you use?',o:['FLOAT','COUNT','INTEGER','DOUBLE'],a:2,e:'INTEGER is the most storage-efficient choice for whole number quantities. FLOAT/DOUBLE use more space for decimal precision.'},
+/* 97 */ {c:'sec',q:'Management instructs you to ensure that no inconsistent data is entered in the database. Which will help accomplish this?',o:['Native auditing','Encryption','Abstraction','Referential integrity'],a:3,e:'Referential integrity constraints prevent inconsistent data by ensuring related records always have valid parent references.'},
+/* 98 */ {c:'norm',q:'The Author table has a composite key (AuthorID + TitleID). LiteraryAgent depends only on AuthorID. Which is TRUE about this table?',
+  x:authorTable(),
+  o:['It violates 2NF.','It violates 4NF.','There is no violation.','It violates 1NF.'],a:0,e:'LiteraryAgent depends only on PART of the composite key (AuthorID) — this is a partial dependency, violating 2NF.'},
+/* 99 */ {c:'ddl',q:'In a database table, each column represents a unique record. The underlined word "column" should be replaced with:',o:['Table','No change is needed','Index','Row'],a:3,e:'Each ROW represents a unique record (one entity instance). Each column represents a field/attribute.'},
+/* 100 */ {c:'view',q:'Management needs to identify the key objects or entities for database management. Which database planning step accomplishes this?',o:['Object modeling','Gathering information','Object identification','Identifying the relationships between objects'],a:2,e:'Object identification is the planning step where key objects/entities to be managed are identified.'},
+/* 101 */ {c:'ddl',q:'The component that holds information for a single entry in a table is called a:',o:['COLUMN','ROW','DATA TYPE','VIEW'],a:1,e:'A ROW holds all the information for one single entry (record) in a table.'},
+/* 102 */ {c:'ddl',q:'Data type matching — which statements are TRUE?',
+  x:`<table class="q-table"><tr><th>Statement</th><th>Answer</th></tr>
+  <tr><td>VARCHAR data type contains only numeric characters</td><td>No (VARCHAR stores text)</td></tr>
+  <tr><td>NUMERIC data type contains only numbers with decimal places</td><td>Yes</td></tr>
+  <tr><td>INT data type contains only whole numbers</td><td>Yes</td></tr></table>`,
+  o:['VARCHAR numeric=No; NUMERIC decimal=Yes; INT whole=Yes','VARCHAR numeric=Yes; NUMERIC decimal=Yes; INT whole=Yes','VARCHAR numeric=No; NUMERIC decimal=No; INT whole=Yes','VARCHAR numeric=Yes; NUMERIC decimal=No; INT whole=No'],a:0,e:'VARCHAR stores variable-length text (not just numbers). NUMERIC stores decimal numbers. INT stores only whole numbers.'},
+/* 103 */ {c:'sec',q:'A user has sysadmin and public server roles. The user can perform _______ actions on data on the server; and _______ actions on database objects on the server.',o:['unlimited data actions; unlimited object actions','read-only data actions; unlimited object actions','unlimited data actions; read-only object actions','no data actions; configuration actions'],a:0,e:'The sysadmin role grants unlimited permissions on both data and database objects on the server.'},
+/* 104 */ {c:'view',q:'One reason to create a stored procedure is to:',o:['Give the user control of the query logic.','Bypass case sensitivity requirements.','Improve performance.','Minimize storage space.'],a:2,e:'Stored procedures are pre-compiled, so they execute faster than ad-hoc queries sent each time.'},
+/* 105 */ {c:'sql',q:'You execute SELECT * FROM Employee. Which columns are returned?',o:['Only the first and last columns','Only the last column','All columns','Only the first column'],a:2,e:'The asterisk (*) is a wildcard that returns EVERY column in the table.'},
+/* 106 */ {c:'ddl',q:'Which of these values CANNOT be stored in a character column defined as the primary key of a table?',o:["'0' (the string zero)","'null' (the string null)",'null (actual NULL value)','"" (empty string)'],a:2,e:'A true NULL (no value at all) cannot be stored in a primary key column. The string \'null\' is valid text, but actual NULL is not.'},
+/* 107 */ {c:'ddl',q:'Consider this code:\n1. CREATE Table Production\n2. (Fruit_type VarChar,\n3. Fruit_name Char(20),\n4. Quantity Int(3))\nWhich line has an error?',
+  x:`<pre class="code-block">1. CREATE Table Production
+2. (Fruit_type VarChar,         ← Error here
+3.  Fruit_name Char(20),
+4.  Quantity   Int(3))</pre>`,
+  o:['Line 4','Line 3','Line 2','Line 1'],a:2,e:'Line 2: VarChar is declared without specifying its length. It must be VARCHAR(n) with a size parameter, e.g., VarChar(50).'},
+/* 108 */ {c:'norm',q:'You have a table with ProductID, ProductName, Color1, Color2, Color3. You break it into two tables (Product and ProductColor). This process is referred to as:',
+  x:productColorTable(),
+  o:['denormalization','defragmentation','normalization','fragmentation'],a:2,e:'Splitting a table to remove repeating groups (Color1, Color2, Color3) and reduce redundancy is called normalization.'},
+/* 109 */ {c:'sec',q:'You need to establish a set of permissions that you can routinely assign to new users. What should you create?',o:['List','Role','Resource','Group'],a:1,e:'A Role is a named collection of permissions. Assign the role to new users instead of setting permissions individually each time.'},
+/* 110 */ {c:'bak',q:'You have a database with 10 terabytes of data. You need to back it up every two hours. Which type of backup should you use?',o:['Incremental','Archive','Partial','Full'],a:0,e:'Incremental backups capture only changes since the last backup — much faster and smaller than full backups for frequent intervals.'},
+/* 111 */ {c:'sql',q:'Which keyword in a SELECT statement returns rows that meet a specific condition?',o:['ORDER BY','WHERE','FROM','UNION'],a:1,e:'WHERE filters rows based on a condition before they are returned.'},
+/* 112 */ {c:'sql',q:'You need to insert a new product: Name="Plate", ProductID=12345. Which statement should you use?',
+  x:`<pre class="code-block">Table definition:
+CREATE TABLE Product (ProductID INTEGER, Name VARCHAR(20))
+
+A. INSERT INTO Product VALUES (ProductID = 12345, Name = 'Plate')
+B. INSERT NEW ProductID=12345, Name='Plate' INTO Product
+C. INSERT 12345, 'Plate' INTO Product
+D. INSERT INTO Product (ProductID, Name) VALUES (12345, 'Plate')</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'Correct INSERT syntax: INSERT INTO table (columns) VALUES (values). Columns and values must be listed in matching order.'},
+/* 113 */ {c:'view',q:'A view can be used to ensure referential integrity. The underlined phrase should be replaced with:',o:['Limit access to specific rows or columns of data in a table.','Save historical data before deleting it from the base table.','No change is needed.','Save an extra copy of data stored in a separate table.'],a:0,e:'Views are commonly used to LIMIT ACCESS to specific rows or columns, acting as a security layer over the underlying table.'},
+/* 114 */ {c:'sec',q:'You need to enable a new employee to authenticate to the database. Which command should you use?',o:['INSERT USER','ADD USER','ALLOW USER','CREATE USER'],a:3,e:'CREATE USER creates a new database user account, allowing them to authenticate and connect to the database.'},
+/* 115 */ {c:'view',q:'What are three valid Data Manipulation Language (DML) commands? (Choose three.)',o:['INSERT, UPDATE, DELETE','CREATE, ALTER, DROP','SELECT, CREATE, TRUNCATE','GRANT, REVOKE, DENY'],a:0,e:'DML commands manipulate data: INSERT (add rows), UPDATE (change rows), DELETE (remove rows). CREATE/ALTER/DROP are DDL.'},
+/* 116 */ {c:'view',q:'Use indexing to create, remove, or change database objects. The underlined word "indexing" should be replaced with:',o:['Data definition language (DDL) statements','No change is needed.','A unique constraint','Data manipulation language (DML) statements'],a:0,e:'DDL (Data Definition Language) statements — CREATE, ALTER, DROP — are used to create, remove, and change database structures.'},
+/* 117 */ {c:'sql',q:'SELECT COUNT(*) FROM Product WHERE Quantity > 18. What value is returned?',
+  x:productQtyTable(),
+  o:['3','2','4','1'],a:0,e:'Quantities > 18: Spoon(33)✓, Fork(17)✗, Plate(20)✓, Cup(51)✓. Three rows qualify (17 is NOT greater than 18).'},
+/* 118 */ {c:'ddl',q:'Match data types to column names: StudentName=string of chars; GradeLevel=whole number only; DaysAbsent=one decimal place.',
+  x:`<table class="q-table"><tr><th>StudentName</th><th>GradeLevel</th><th>DaysAbsent</th></tr>
+  <tr><td>John</td><td>12</td><td>2.5</td></tr>
+  <tr><td>Holly</td><td>12</td><td>0.0</td></tr>
+  <tr><td>David</td><td>12</td><td>3.0</td></tr></table>`,
+  o:['StudentName=VARCHAR; GradeLevel=INT; DaysAbsent=DECIMAL','StudentName=CHAR; GradeLevel=DECIMAL; DaysAbsent=INT','StudentName=INT; GradeLevel=VARCHAR; DaysAbsent=CHAR','StudentName=DECIMAL; GradeLevel=INT; DaysAbsent=VARCHAR'],a:0,e:'VARCHAR for variable-length text (names), INT for whole numbers (grade level), DECIMAL for numbers with decimal places (days absent).'},
+/* 119 */ {c:'sql',q:'SELECT Name FROM Product WHERE Quantity IS NOT NULL. The Product table has: Apples=33, Oranges=0, Pears=29, Plums=NULL. How many rows are returned?',
+  x:productNullTable(),
+  o:['3','1','4','2'],a:0,e:'IS NOT NULL returns rows that HAVE a value (including 0). Only Plums has NULL so it\'s excluded. Result: 3 rows (Apples, Oranges, Pears).'},
+/* 120 */ {c:'ddl',q:'Which command removes a table from a database?',o:['DROP TABLE','ELIMINATE TABLE','CLEAR TABLE','DELETE TABLE'],a:0,e:'DROP TABLE permanently removes the table definition and all its data from the database.'},
+/* 121 */ {c:'tx',q:'You execute a statement inside a transaction to delete 100 rows. The transaction fails after only 40 rows are deleted. What is the result?',o:['The transaction will restart.','The table will be corrupted.','Forty rows will be deleted from the table.','No rows will be deleted from the table.'],a:3,e:'Transactions are atomic — all or nothing. A failure triggers an automatic rollback, so no rows are deleted.'},
+/* 122 */ {c:'idx',q:'A heavily transacted table has frequent inserts causing fragmentation from page splits. You want to minimize fragmentation. What should you do?',o:['Change the fillfactor for the indexes to 0.','Change the fillfactor for the indexes to 60.','Change the fillfactor for the indexes to 100.','Update the statistics on the indexes.'],a:1,e:'A fillfactor of 60 leaves 40% free space in each page, allowing new inserts without splitting pages and causing fragmentation.'},
+/* 123 */ {c:'idx',q:'Clustered vs Non-clustered index matching:',
+  x:`<table class="q-table"><tr><th>Statement</th><th>Index Type</th></tr>
+  <tr><td>Adding this index on FlightNumber physically sorts rows by FlightNumber</td><td>Clustered index</td></tr>
+  <tr><td>Adding this index on Airline retrieves data faster but does NOT physically sort rows</td><td>Non-clustered index</td></tr></table>`,
+  o:['FlightNumber=Clustered; Airline=Non-clustered','FlightNumber=Non-clustered; Airline=Clustered','Both are clustered indexes','Both are non-clustered indexes'],a:0,e:'Clustered indexes physically sort rows. Non-clustered indexes create a separate lookup structure without reordering rows.'},
+/* 124 */ {c:'sql',q:'You need to combine the results of two queries into a single result that contains ALL rows from both queries. Which SQL statement should you use?',o:['UNION ALL','TRUNCATE','EXCEPT','JOIN'],a:0,e:'UNION ALL combines results of two queries and includes ALL rows including duplicates. UNION removes duplicates.'},
+/* 125 */ {c:'ddl',q:'What statement is used to change existing data in a table?',o:['MODIFY','CHANGE','NEW','UPDATE'],a:3,e:'UPDATE is the correct DML command for modifying existing data in a table.'},
+/* 126 */ {c:'bak',q:'Which script converts Unix-type zone files into SQL statements and loads the time zone tables in a mysql database?',o:['mysql_time_to_sql','mysql_timezone_to_sql','mysql_tz_to_sql','mysql_tzinfo_to_sql'],a:3,e:'mysql_tzinfo_to_sql is the correct utility name for converting system timezone files for MySQL.'},
+/* 127 */ {c:'sql',q:'Use the FROM keyword in a SELECT statement to return rows that meet a specific condition. The underlined word "FROM" should be replaced with:',o:['WHERE','ORDER BY','UNION','No change is needed'],a:0,e:'WHERE is the clause that returns rows meeting a specific condition. FROM only specifies which table to query from.'},
+/* 128 */ {c:'sql',q:'One error that may occur when manipulating data is a missing _______.',o:['table','keyword','column','query'],a:1,e:'Missing a required keyword (like WHERE, SET, FROM, VALUES) causes a syntax error preventing the statement from running.'},
+/* 129 */ {c:'view',q:'You need to set up a view of North American mammals. Which SQL segments go in the correct order?',
+  x:`<pre class="code-block">Correct CREATE VIEW query:
+[Segment 1] CREATE VIEW [dbo].[NorthAmericanMammals_View]
+[Segment 2] AS SELECT a.Id, a.Name
+[Segment 3] FROM Animal a
+             WHERE a.Class = 'Mammals'
+             AND a.InNorthAmerica = 1</pre>`,
+  o:['Seg1=CREATE VIEW; Seg2=AS SELECT a.Id, a.Name; Seg3=FROM Animal a','Seg1=GENERATE VIEW; Seg2=AS JOIN a.Id, a.Name; Seg3=FROM Animal a','Seg1=AS SELECT; Seg2=CREATE VIEW; Seg3=JOIN Animal a','Seg1=FROM Animal a; Seg2=CREATE VIEW; Seg3=AS SELECT a.Id, a.Name'],a:0,e:'CREATE VIEW defines the view name. AS SELECT defines what columns to return. FROM specifies the table.'},
+/* 130 */ {c:'keys',q:'The charity has Chapter and Language tables. You create a ChapterLanguage linking table. Which two columns form the composite primary key?',
+  x:chapterLangTable(),
+  o:['ChapterId and LanguageId','City and Country','Region and LanguageName','City and LanguageName'],a:0,e:'A linking table\'s composite key uses the primary keys from each table it links: ChapterId (from Chapter) + LanguageId (from Language).'},
+/* 131 */ {c:'ddl',q:'Match data types for volunteer table: [Id] = ?, [DateOfBirth] = ?, [Photo] = ?',
+  x:`<pre class="code-block">CREATE TABLE [dbo].[Volunteer]
+(
+  [Id]          ??? NOT NULL PRIMARY KEY,
+  [GivenName]   NCHAR(255) NULL,
+  [Surname]     NCHAR(255) NULL,
+  [DateOfBirth] ???  NULL,
+  [PhoneNumber] NCHAR(10)  NULL,
+  [Photo]       ???  NULL
+)</pre>`,
+  o:['Id=INT NOT NULL PRIMARY KEY; DateOfBirth=DATE NULL; Photo=IMAGE NULL','Id=VARCHAR NOT NULL PRIMARY KEY; DateOfBirth=TIMESTAMP NULL; Photo=XML NULL','Id=INT NOT NULL FOREIGN KEY; DateOfBirth=DATETIME NULL; Photo=BLOB NULL','Id=SMALLINT PRIMARY KEY; DateOfBirth=DATE NULL; Photo=XML NULL'],a:0,e:'Id uses INT NOT NULL PRIMARY KEY (numeric identifier). DateOfBirth uses DATE. Photo uses IMAGE (binary data).'},
+/* 132 */ {c:'sec',q:'Highly sensitive data requires that even if unauthorized access is obtained, the rogue user cannot read the data. Which protection technique should you suggest?',o:['Encryption','Authentication','Integrity controls','Native auditing'],a:0,e:'Encryption uses cipher algorithms to scramble data — even if someone gains unauthorized access, they cannot read encrypted data.'},
+/* 133 */ {c:'sql',q:'You need to insert two new products: Book (ID=125) and Movie (ID=126). Which statement should you use?',
+  x:`<pre class="code-block">A. INSERT INTO Product VALUES (ID=125,126) (Name='Book','Movie')
+
+B. INSERT INTO Product (ID, Name) VALUES (125, 'Book')
+   INSERT INTO Product (ID, Name) VALUES (126, 'Movie')
+
+C. INSERT 125, 126, 'Book', 'Movie' INTO Product
+
+D. INSERT NEW ID=125 AND 126, Name='Book' AND 'Movie' INTO Product</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:1,e:'Each INSERT INTO inserts one row. To insert two rows, run two separate INSERT statements. Option B does this correctly.'},
+/* 134 */ {c:'idx',q:'Clustered index improves performance on queries that [A]. Non-clustered index improves queries on columns that [B].',
+  x:`<table class="q-table"><tr><th>Statement</th><th>Answer</th></tr>
+  <tr><td>A clustered index improves queries that [answer]</td><td>return large result sets</td></tr>
+  <tr><td>A clustered index improves queries on columns that [answer]</td><td>are accessed sequentially</td></tr></table>`,
+  o:['A=return large result sets; B=are accessed sequentially','A=are accessed randomly; B=return large result sets','A=are accessed sequentially; B=return large result sets','A=do not use ORDER BY; B=contain unique values only'],a:0,e:'Clustered indexes are best for queries returning large result sets (sequential scans). Non-clustered for sequential column access.'},
+/* 135 */ {c:'keys',q:'What is the relationship between a foreign key and primary key? (Choose all that apply.)',o:['A foreign key constraint works with a primary key to enforce referential integrity + A foreign key ties attributes to the primary key of another entity.','There is no relationship between them.','A foreign key replaces the primary key.','They work independently.'],a:0,e:'A foreign key works with the referenced primary key to enforce referential integrity and creates a dependency between entities.'},
+/* 136 */ {c:'tx',q:'Which database term describes: "It prevents the current database operation from reading or writing a data item while the data item is being accessed by another operation."',o:['Deadlock','Constraint','Lock','Encryption'],a:2,e:'A Lock prevents concurrent operations from interfering with each other during data access.'},
+/* 137 */ {c:'idx',q:'The terms "bitmap," "b-tree," and "hash" refer to which type of database structure?',o:['Index','Stored procedure','Trigger','View'],a:0,e:'Bitmap, b-tree, and hash are all types of INDEX structures used to organize data for fast retrieval.'},
+/* 138 */ {c:'sql',q:'Using the Cars table, SELECT * FROM Cars WHERE Origin <> \'USA\' AND Color <> \'Black\'. How many rows are returned?',
+  x:carsFullTable(),
+  o:['7','6','5','4'],a:3,e:'Exclude USA origin (Truck, Convertible=2) and Black color (Compact, Convertible, Hybrid=3). Remaining: Sedan, Minivan, Hatchback, SUV = 4 rows.'},
+/* 139 */ {c:'bak',q:'You want to recover one or more tablespaces to a point in time older than the rest of the database. In which situations should TSPITR be used? (Choose all that apply.)',o:['Recover a DML statement affecting only a subset + recover rollback segment tablespace + recover logically corrupted table','Recover a tablespace on a very large database only','Perform a full database restore','Only for point-in-time recovery of the entire database'],a:0,e:'TSPITR is for: recovering a DML subset, recovering rollback segments, and recovering logically corrupted tables.'},
+/* 140 */ {c:'bak',q:'In which situation do you need to perform a RESTORE on a database?',o:['When you encounter an error in your application.','When you need to roll back a transaction.','When data needs to be deleted from the database.','When data becomes corrupted in the database.'],a:3,e:'RESTORE is used when data is corrupted or lost due to hardware failure. Use ROLLBACK for transaction-level undos.'},
+/* 141 */ {c:'sql',q:'SELECT Name FROM Product WHERE Quantity IS NOT NULL. Table has: Apples=33, Oranges=0, Pears=29, Plums=NULL. How many rows?',
+  x:productNullTable(),
+  o:['3','1','4','2'],a:0,e:'IS NOT NULL returns rows with a value (including 0). Only Plums is NULL → excluded. 3 rows returned: Apples, Oranges, Pears.'},
+/* 142 */ {c:'sql',q:'Which of the following can be used to populate a table? (Choose all that apply.)',o:['Data Pump, SQL*Loader, INSERT statement, MERGE statement (all four)','Only INSERT statement','Only INSERT and SELECT INTO','Data Pump and SQL*Loader only'],a:0,e:'All four can populate a table: Data Pump (Oracle utility), SQL*Loader (bulk loader), INSERT statement, and MERGE statement.'},
+/* 143 */ {c:'sql',q:'What is ONE difference between an UPDATE statement and a DELETE statement?',o:['A delete statement works only within a stored procedure.','An update statement can change only one row.','An update statement does not remove rows from a table.','A delete statement cannot use a WHERE clause.'],a:2,e:'UPDATE modifies values in existing rows — it does NOT remove rows. DELETE removes entire rows from the table.'},
+/* 144 */ {c:'view',q:'Which of the following are types of prototyping strategies? (Choose two.)',o:['Evolutionary prototyping and Requirements prototyping','Physical prototyping and Revolutionary prototyping','Physical prototyping and Evolutionary prototyping','Requirements prototyping and Physical prototyping'],a:0,e:'The two valid prototyping strategies are Evolutionary prototyping (builds up incrementally) and Requirements prototyping (validates requirements).'},
+/* 145 */ {c:'keys',q:'Which keyword can be used in a CREATE TABLE statement to prevent duplicate values in a column?',o:['ORDER BY','UNIQUE','GROUP BY','DISTINCT'],a:1,e:'UNIQUE is a valid column constraint in CREATE TABLE that prevents duplicate values (but unlike PRIMARY KEY, it allows one NULL).'},
+/* 146 */ {c:'view',q:'Which DML SQL statements support usage of correlated sub-queries? (Choose all that apply.)',o:['SELECT, DELETE, and UPDATE','Only SELECT','Only INSERT and SELECT','All DML including INSERT INTO VALUES'],a:0,e:'SELECT, DELETE, and UPDATE can all use correlated sub-queries that reference the outer query\'s values.'},
+/* 147 */ {c:'sql',q:'What statement is used to insert values into a table?',o:['ADD INTO … VALUES','ADD VALUES','INSERT VALUES … INTO','INSERT INTO … VALUES'],a:3,e:'INSERT INTO … VALUES is the correct and only standard SQL syntax for inserting new rows into a table.'},
+/* 148 */ {c:'view',q:'Which step in database planning helps determine requirements through interviewing?',o:['Gathering information','Identifying the objects','Identifying the type of information for each object','Identifying the relationship between objects'],a:0,e:'Gathering information involves interviewing stakeholders to understand and document the database requirements.'},
+/* 149 */ {c:'norm',q:'Denormalization is performed in order to:',o:['Eliminate repeating groups.','Improve query performance.','Reduce redundancy.','Create smaller tables.'],a:1,e:'Denormalization intentionally trades storage efficiency for faster read performance by combining related tables.'},
+/* 150 */ {c:'bak',q:'What is the ideal time to back up dynamic log files?',o:['When the server is shut down.','You can back up any time.','When the server is stopped.','When the server is running.'],a:3,e:'Dynamic log files should be backed up while the server is running so all active transaction data is captured.'},
+/* 151 */ {c:'sql',q:'You need to add rows to a database table. Which SQL keyword should you use?',o:['JOIN','CREATE','INSERT','UPDATE'],a:2,e:'INSERT is the DML keyword for adding new rows to a database table.'},
+/* 152 */ {c:'sql',q:'You have a table of all students in your school. Which SQL keyword should you use to CHANGE a student\'s first name?',o:['SELECT','UPDATE','CHANGE','INSERT'],a:1,e:'UPDATE is the DML command for changing existing data in a table.'},
+/* 153 */ {c:'bak',q:'Using the simple recovery model provides _____ work-loss exposure than the full recovery model; and provides _____ log file backups.',
+  x:`<p style="font-size:.85rem;color:var(--ink2);margin-bottom:.75rem">Simple recovery: no transaction log backups needed (auto-truncated).<br>Full recovery: transaction logs kept, enabling point-in-time recovery.</p>`,
+  o:['MORE work-loss exposure; FEWER log file backups','LESS work-loss exposure; MORE log file backups','THE SAME work-loss exposure; FEWER log file backups','MORE work-loss exposure; MORE log file backups'],a:0,e:'Simple recovery has MORE potential data loss (work-loss exposure) than full recovery, but requires FEWER log backups.'},
+/* 154 */ {c:'bak',q:'After your MySQL server crashed and recovered, what will you do to ensure table structure and contents are in proper state?',o:['Perform a table optimization operation.','Perform a table repair operation.','Perform a table analysis operation.','Perform a table check operation.'],a:3,e:'CHECK TABLE verifies the integrity of table structure and data after a crash on InnoDB and MyISAM tables.'},
+/* 155 */ {c:'tx',q:'Which provides reliable units of work that allow correct recovery from failures and keeps a database consistent even in cases of system failure?',o:['Database transaction','Concurrency control','Database security','Two-phase commit'],a:0,e:'Database transactions (with ACID properties) ensure reliable units of work and consistent recovery from failures.'},
+/* 156 */ {c:'sec',q:'Which is the process of extracting audit trails regularly so they can be transferred to a security system where database administrators do NOT have access?',o:['Encryption','Native auditing','Abstraction','Database security'],a:1,e:'Native auditing extracts logs to a separate security system that DBAs cannot access, ensuring audit integrity.'},
+/* 157 */ {c:'view',q:'Which of the following is a building working model of a database system?',o:['Prototyping','Bottom-up approach','Conceptual database design','Top-down approach'],a:0,e:'Prototyping is the process of building a working model of the database to test and refine requirements.'},
+/* 158 */ {c:'ddl',q:'You need to delete a database table. Which DDL keyword should you use?',o:['ALTER','DROP','TRUNCATE','DELETE'],a:1,e:'DROP is the DDL keyword to permanently delete a table and all its contents.'},
+/* 159 */ {c:'sec',q:'Use the ALLOW SELECT command to give a user permission to read data in a table. "ALLOW SELECT" should be replaced with:',o:['LET HEAD','GRANT SELECT','No change is needed','PERMIT READ'],a:1,e:'GRANT SELECT is the correct SQL command to give a user read (SELECT) permission on a table.'},
+/* 160 */ {c:'view',q:'To change a view, what keyword should replace CREATE in the CREATE VIEW command?',o:['UPDATE','REPLACE','ALTER','CHANGE'],a:2,e:'ALTER VIEW (or CREATE OR REPLACE VIEW in some databases) is used to modify an existing view definition.'},
+/* 161 */ {c:'sql',q:'One error that may occur is attempting to retrieve data with a well-written query but against the wrong _______.',o:['row','table','column','database'],a:3,e:'Querying the wrong database returns incorrect or empty results even if the query syntax is perfect.'},
+/* 162 */ {c:'sql',q:'What clause should ALWAYS be included in an UPDATE statement?',o:['GROUP BY','WHERE','FROM','HAVING'],a:1,e:'WHERE targets specific rows. Without WHERE, UPDATE changes EVERY row in the table — usually not what you want.'},
+/* 163 */ {c:'sql',q:'You need to delete the record from Customer table where CustomerID = 12345. Which statement is correct?',
+  x:`<pre class="code-block">A. UPDATE Customer DELETE * WHERE CustomerID = 12345
+B. DELETE CustomerID FROM Customer WHERE CustomerID = 12345
+C. UPDATE CustomerID FROM Customer DELETE * WHERE CustomerID = 12345
+D. DELETE FROM Customer WHERE CustomerID = 12345</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:3,e:'Correct DELETE syntax: DELETE FROM tablename WHERE condition. Option D is the only properly structured statement.'},
+/* 164 */ {c:'bak',q:'Which files store updates made AFTER the last backup was made?',o:['Binary log files','My.ini','My.cnf','Master.info'],a:0,e:'Binary log files record all data changes after a backup, enabling point-in-time recovery.'},
+/* 165 */ {c:'view',q:'Which of the following are DML commands? (Choose all that apply.)',o:['INSERT, DELETE, SELECT INTO, UPDATE (not ALTER)','INSERT, DELETE, ALTER, UPDATE','SELECT, CREATE, INSERT, DELETE','INSERT, DELETE, ALTER, SELECT INTO'],a:0,e:'DML commands: INSERT, UPDATE, DELETE, SELECT, SELECT INTO. ALTER is DDL (modifies structure, not data).'},
+/* 166 */ {c:'bak',q:'Backup type matching — which statements are TRUE?',
+  x:`<table class="q-table"><tr><th>Backup Type</th><th>Description</th></tr>
+  <tr><td>Full database backup</td><td>Copy of ALL data in the entire database</td></tr>
+  <tr><td>Transaction log backup</td><td>Backs up the transaction log (NOT all data)</td></tr>
+  <tr><td>Differential backup</td><td>Copies data changed SINCE the last FULL backup</td></tr>
+  <tr><td>File/filegroup restore</td><td>Recovers a specified portion of the database</td></tr></table>`,
+  o:['Full=all data; Transaction log=log only; Differential=since last full; File=partial (correct)','Full=all data; Transaction log=all data; Differential=since last differential; File=all','Full=partial; Transaction log=all data; Differential=since last full; File=partial','Full=all data; Transaction log=log only; Differential=since last backup; File=all'],a:0,e:'Full=complete copy. Transaction log=log file for point-in-time recovery. Differential=changes since last full. File=partial restore.'},
+/* 167 */ {c:'ddl',q:'Data in a database is stored in:',o:['Stored procedures','Queries','Data types','Tables'],a:3,e:'All data in a relational database is physically stored in TABLES. Queries, procedures, and views do not store data.'},
+/* 168 */ {c:'view',q:'Which is a design of the user interface and application programs that use and process the database?',o:['Database Planning','Application Design','Object Modeling','Database Design'],a:1,e:'Application Design focuses on the user interface and application programs that interact with the database.'},
+/* 169 */ {c:'sec',q:'Management wants to prevent unauthorized viewing of data using a cipher algorithm. Which protection technique helps?',o:['Encryption','Abstraction','Native auditing','Authentication'],a:0,e:'Encryption uses cipher algorithms to scramble data — unauthorized users cannot read encrypted data even with access.'},
+/* 170 */ {c:'view',q:'You need to create a design for a database that will support the enterprise\'s operations and objectives. Which should you use?',o:['Requirements collection and analysis','Database design','Application design','Database planning'],a:1,e:'Database design creates the structure (tables, relationships, constraints) that supports enterprise operations.'},
+/* 171 */ {c:'ddl',q:'Use the ALTER statement to add a new table in a database. "ALTER" should be replaced with:',o:['No change is needed','CREATE','INSERT','UPDATE'],a:1,e:'CREATE TABLE is the correct DDL statement for adding a new table. ALTER modifies existing tables.'},
+/* 172 */ {c:'sql',q:'What statement is used to copy records from an existing table to a NEW table?',o:['SELECT WITHIN','INSERT INTO SELECT','SELECT','SELECT INTO'],a:3,e:'SELECT INTO creates a new table and inserts data into it in one operation. INSERT INTO … SELECT copies to an EXISTING table.'},
+/* 173 */ {c:'sql',q:'You execute: INSERT INTO Product VALUES (3296, \'Table\', 4444). ProductID=3296 already exists as primary key. What is the result?',
+  x:productFKTable(),
+  o:['A foreign key constraint violation','A syntax error','A new row in the Product table','A primary key constraint violation'],a:3,e:'ProductID 3296 already exists in the table. Inserting a duplicate primary key causes a PRIMARY KEY constraint violation.'},
+/* 174 */ {c:'ddl',q:'You need a column to record what time of day users take exams, WITH time zone awareness. What data type should you use?',o:['datetime','Use two columns: datetime + UTC offset column','datetime2','datetimeoffset'],a:3,e:'datetimeoffset stores date, time, AND a UTC offset for time zone awareness — ideal for global applications.'},
+/* 175 */ {c:'view',q:'Which database planning step is used to record an object so that it is represented VISUALLY in the system?',o:['Identifying the relationships between objects','Gathering information','Object identification','Object modeling'],a:3,e:'Object modeling is the step where objects are recorded and represented visually (diagrams, ER models) in the system.'},
+/* 176 */ {c:'keys',q:'Which is used to give a DEFAULT value to a column when the value is unknown?',o:['Concurrency','Transaction','DEFAULT constraint','Nested transaction'],a:2,e:'A DEFAULT constraint automatically assigns a predefined value to a column when no value is explicitly provided.'},
+/* 177 */ {c:'sql',q:'Which statement deletes the rows where the employee\'s phone number is NOT entered (is NULL)?',
+  x:`<pre class="code-block">A. DELETE FROM Employee WHERE Phone IS NULL
+B. DELETE FROM Employee WHERE Phone IS NOT NULL
+C. DELETE FROM Employee WHERE Phone = '%'
+D. DELETE FROM Employee WHERE Phone = NULLABLE</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:0,e:'IS NULL checks for missing (NULL) values. Option A correctly deletes rows where Phone has no value entered.'},
+/* 178 */ {c:'keys',q:'Which statement should you use to REMOVE a foreign key from a table?',o:['DELETE FOREIGN KEY','DELETE TABLE','ALTER FOREIGN KEY','ALTER TABLE'],a:3,e:'ALTER TABLE is used to modify table structure including dropping (removing) a foreign key constraint.'},
+/* 179 */ {c:'sql',q:'You need to change the ProductCategory to 43 for all spoons in the Product table. Which statement is correct?',
+  x:`<pre class="code-block">A. UPDATE Product SET ProductCategory = 43 WHERE ProductDescription = 'spoon'
+B. SET Product WHERE ProductDescription = 'spoon' TO ProductCategory = 43
+C. UPDATE Product WHERE ProductDescription = 'spoon' SET ProductCategory = 43
+D. SET Product TO ProductCategory = 43 WHERE ProductDescription = 'spoon'</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:0,e:'Correct UPDATE syntax: UPDATE table SET col = val WHERE condition. Only Option A has the correct keyword order.'},
+/* 180 */ {c:'sec',q:'HOTSPOT: Match the approach for each task — Parsing images and uploading data to database.',
+  x:`<table class="q-table"><tr><th>Task</th><th>Azure Service</th></tr>
+  <tr><td>Parse the images</td><td>Azure Cognitive Services</td></tr>
+  <tr><td>Upload the data to the database</td><td>Azure Data Factory</td></tr></table>`,
+  o:['Parse images=Azure Cognitive Services; Upload data=Azure Data Factory','Parse images=Azure Data Factory; Upload data=Azure Cognitive Services','Parse images=Azure Bot Service; Upload data=Azure Functions','Parse images=Azure Batch AI; Upload data=Azure API Apps'],a:0,e:'Azure Cognitive Services processes/parses images. Azure Data Factory moves/transfers data to the database.'},
+/* 181 */ {c:'view',q:'Suzanne must decompose database components but only to SOME extent. Which approach will she use?',o:['Inside-out approach','Mixed approach','Bottom-up approach','Top-down approach'],a:1,e:'The mixed approach combines top-down and bottom-up, decomposing components partially — neither fully one direction.'},
+/* 182 */ {c:'sec',q:'James needs users in each department to read and update data in their department\'s database. What should James do?',o:['Create Windows Authentication login for each domain GROUP → db_datareader and db_datawriter roles.','Create Windows Authentication login for each domain GROUP → db_ddladmin role.','Create Windows Authentication login for each domain USER → db_ddladmin role.','Create Windows Authentication login for each domain USER → db_datareader and db_datawriter roles.'],a:0,e:'Use domain GROUP logins (not individual users) and assign db_datareader (read) + db_datawriter (update) roles.'},
+/* 183 */ {c:'view',q:'What type of parameter MUST be specified when creating a stored procedure?',o:['Output parameters only','Input parameters','Number parameters','Boolean parameters'],a:1,e:'Input parameters must be specified when creating a stored procedure — they define what values callers must provide.'},
+/* 184 */ {c:'keys',q:'The Info table has Login, Password, Name, ContactNumber, Address. An artificial key EmpID is defined as PK. Which factors led to using an artificial key? (Choose all that apply.)',o:['Natural key contains sensitive data + value must be persistent + value cannot be NULL + value must be unique (all four)','Only because natural key contains sensitive data','Only because value must be unique and not NULL','Only because the natural key is not stable'],a:0,e:'All four: sensitive data, persistence requirement, NOT NULL requirement, and uniqueness requirement justify an artificial key.'},
+/* 185 */ {c:'ddl',q:'You execute: INSERT INTO Road VALUES (1234, 36). RoadID 1234 does NOT already exist. The table uses NOT NULL but no PRIMARY KEY. What is the result?',
+  x:roadTable(),
+  o:['An error — duplicate IDs not allowed','A syntax error','An error — NULL values not allowed','A new row in the table'],a:3,e:'Since there is no PRIMARY KEY constraint and the values are NOT NULL, the INSERT succeeds and adds a new row.'},
+/* 186 */ {c:'ddl',q:'Which TWO elements are required to define a column in a CREATE TABLE statement? (Choose two.)',o:['A name and a data type','A name and an index','An index and a key','A data type and a key'],a:0,e:'Every column requires minimum: a NAME (to reference it) and a DATA TYPE (to define what values it stores).'},
+/* 187 */ {c:'ddl',q:'Which command should you use to remove a table from a database?',o:['DROP TABLE','REMOVE TABLE','UPDATE TABLE','DELETE TABLE'],a:0,e:'DROP TABLE is the only correct DDL command to remove a table and all its contents from the database.'},
+/* 188 */ {c:'sec',q:'SQL Server Login/Role statements — which are TRUE?',
+  x:`<table class="q-table"><tr><th>Statement</th><th>True/False</th></tr>
+  <tr><td>A SQL Server Login can use Windows Authentication</td><td>Yes</td></tr>
+  <tr><td>A SQL Server Role provides permissions at the server level</td><td>Yes</td></tr>
+  <tr><td>A SQL Server Login is granted permission to database views only</td><td>No</td></tr></table>`,
+  o:['Windows Auth=Yes; Server-level role=Yes; Views only=No','Windows Auth=No; Server-level role=Yes; Views only=Yes','Windows Auth=Yes; Server-level role=No; Views only=No','All three are Yes'],a:0,e:'SQL Server Logins can use Windows Authentication. Server roles grant server-level permissions. Logins are NOT limited to views only.'},
+/* 189 */ {c:'sql',q:'You have two tables, each with three rows. A Cartesian product of these two tables contains nine rows. "Nine rows" — is this correct?',o:['No change is needed — nine rows is correct','Three rows','Six rows','Zero rows'],a:0,e:'Cartesian product = rows in table A × rows in table B = 3 × 3 = 9 rows. The statement is correct.'},
+/* 190 */ {c:'sec',q:'A user has sysadmin and public server roles. Matching: actions on data on the server = ?, actions on database objects on the server = ?',o:['Data actions = unlimited; Database object actions = unlimited','Data actions = read-only; Database object actions = unlimited','Data actions = unlimited; Database object actions = read-only','Data actions = no; Database object actions = configuration'],a:0,e:'Sysadmin grants unlimited permissions on both data actions and database object actions on the server.'},
+/* 191 */ {c:'tx',q:'Which of the following commands CANNOT be rolled back? (Choose two.)',o:['TRUNCATE and COMMIT','DELETE and UPDATE','SELECT and INSERT','BEGIN and COMMIT'],a:0,e:'TRUNCATE is DDL (auto-commits) and COMMIT finalizes a transaction — neither can be undone with ROLLBACK.'},
+/* 192 */ {c:'sql',q:'ProductID determines ProductCategory. Which database term describes this relationship?',
+  x:productCatTable(),
+  o:['Functionally dependent','Compositional','Cohort','Relationally dependent'],a:0,e:'When the value of one column (ProductID) determines another (ProductCategory), it is called a functional dependency.'},
+/* 193 */ {c:'idx',q:'Which CREATE TABLE statement will result in the creation of an index?',
+  x:`<pre class="code-block">A. CREATE TABLE Employee (EmployeeID INTEGER PRIMARY KEY)
+B. CREATE TABLE Employee (EmployeeID INTEGER DISTINCT)
+C. CREATE TABLE Employee (EmployeeID INTEGER NULL)
+D. CREATE TABLE Employee (EmployeeID INTEGER INDEX)</pre>`,
+  o:['Option A','Option B','Option C','Option D'],a:0,e:'Declaring a PRIMARY KEY automatically creates a clustered index on that column. The other options do not create indexes.'},
+/* 194 */ {c:'ddl',q:'You need to store product names that vary from 3 to 30 characters and MINIMIZE storage space. Which data type should you use?',o:['CHAR(3,30)','VARCHAR(3,30)','VARCHAR(30)','CHAR(30)'],a:2,e:'VARCHAR(30) sets maximum 30 chars but only uses space for actual content. CHAR(30) always uses 30 chars regardless.'},
+/* 195 */ {c:'keys',q:'You need to ensure that an employee can be assigned only to an existing department. What should you apply to the Employee table?',o:['A data type','A primary key','A unique constraint','A foreign key'],a:3,e:'A foreign key on Employee.DepartmentID referencing Department.DepartmentID ensures only valid departments can be assigned.'},
+/* 196 */ {c:'sec',q:'Which enables a user to use generic methods to access a database and focus on coding rather than specific database API syntax?',o:['Native auditing','Database security','Authentication','Abstraction'],a:3,e:'Abstraction hides implementation details, allowing developers to interact with databases through generic interfaces.'},
+/* 197 */ {c:'view',q:'You need to remove a view named EmployeeView from your database. Which statement should you use?',o:['DROP EmployeeView','DELETE EmployeeView','DELETE VIEW EmployeeView','DROP VIEW EmployeeView'],a:3,e:'DROP VIEW viewname is the correct syntax to remove a view from the database.'},
+/* 198 */ {c:'view',q:'You need to create a view to filter rows from an underlying table. Which clause must be included in the CREATE VIEW statement?',o:['WHERE','FILTER','JOIN','CONSTRAINT'],a:0,e:'A WHERE clause in the SELECT statement of a CREATE VIEW definition is needed to filter which rows the view exposes.'},
+/* 199 */ {c:'ddl',q:'You need to store the first name, last name, and student ID for 100 students in a table. How is this structured?',o:['Three items and 100 cells.','100 rows and three columns.','100 items and three cells.','Three rows and 100 columns.'],a:1,e:'A table stores 100 students as 100 ROWS. Each row has 3 COLUMNS (first name, last name, student ID).'},
+/* 200 */ {c:'tx',q:'ACID Properties — which ACID property does each describe?',
+  x:`<table class="q-table"><tr><th>Property</th><th>Meaning</th></tr>
+  <tr><td>Atomicity</td><td>All or nothing — partial changes are rolled back</td></tr>
+  <tr><td>Consistency</td><td>Database stays in a valid state before and after</td></tr>
+  <tr><td>Isolation</td><td>Concurrent transactions do not interfere with each other</td></tr>
+  <tr><td>Durability</td><td>Committed changes survive system failures</td></tr></table>`,
+  o:['Atomicity=all-or-nothing; Consistency=valid state; Isolation=no interference; Durability=survives failure (correct)','Atomicity=valid state; Consistency=all-or-nothing; Isolation=survives failure; Durability=no interference','Atomicity=no interference; Consistency=survives failure; Isolation=valid state; Durability=all-or-nothing','Atomicity=survives failure; Consistency=no interference; Isolation=all-or-nothing; Durability=valid state'],a:0,e:'ACID: Atomicity=all-or-nothing, Consistency=valid state transitions, Isolation=concurrent independence, Durability=persists after commit.'},
+];
+
+// Shuffle
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+const shuffled=shuffle([...Q]);
+
+let cur=0,score=0,answered=false,missed=[];
+
+function render(){
+  const q=shuffled[cur];
+  const total=shuffled.length;
+  document.getElementById('prog').style.width=((cur/total)*100)+'%';
+  document.getElementById('prog-text').textContent=`Question ${cur+1} of ${total}`;
+  document.getElementById('score-live').textContent=`Score: ${score}`;
+  document.getElementById('q-num').textContent='Q'+String(cur+1).padStart(3,'0');
+  const cat=document.getElementById('q-cat');
+  cat.textContent=CLAB[q.c];
+  cat.className='cat-tag '+CATS[q.c];
+  document.getElementById('q-text').textContent=q.q;
+  const extra=document.getElementById('q-extra');
+  extra.innerHTML=q.x||'';
+  const opts=document.getElementById('opts');
+  opts.innerHTML='';
+  const letters=['A','B','C','D','E'];
+  q.o.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="opt-key">${letters[i]}</span><span class="opt-txt">${opt}</span>`;
+    btn.onclick=()=>pick(i,btn,q);
+    opts.appendChild(btn);
+  });
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('feedback').innerHTML='';
+  document.getElementById('btn-next').classList.add('hidden');
+  answered=false;
+}
+
+function pick(i,btn,q){
+  if(answered)return;
+  answered=true;
+  document.querySelectorAll('.opt').forEach(o=>o.disabled=true);
+  const fb=document.getElementById('feedback');
+  if(i===q.a){
+    score++;
+    btn.classList.add('correct');
+    fb.className='feedback correct show';
+    fb.innerHTML='✓ Correct! '+q.e;
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt')[q.a].classList.add('reveal');
+    fb.className='feedback wrong show';
+    fb.innerHTML='✗ Incorrect. '+q.e;
+    missed.push({q:q.q,your:q.o[i],correct:q.o[q.a]});
+  }
+  document.getElementById('score-live').textContent=`Score: ${score}`;
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function next(){
+  cur++;
+  if(cur>=shuffled.length){showResults();return;}
+  render();
+}
+
+function showResults(){
+  document.getElementById('quiz-main').classList.add('hidden');
+  const r=document.getElementById('results');
+  r.classList.remove('hidden');
+  const pct=Math.round((score/shuffled.length)*100);
+  document.getElementById('final-pct').textContent=pct+'%';
+  let grade=pct>=90?'Excellent! You\'re exam-ready 🏆':pct>=75?'Good work! Review the missed questions 👍':pct>=60?'Keep studying — focus on weak areas 📚':'More review needed — go through the material again 💪';
+  document.getElementById('grade-lbl').textContent=grade;
+  document.getElementById('res-c').textContent=score;
+  document.getElementById('res-w').textContent=shuffled.length-score;
+  document.getElementById('res-p').textContent=pct+'%';
+  const rev=document.getElementById('review');
+  if(missed.length>0){
+    let html='<h3>Questions You Missed ('+missed.length+')</h3>';
+    missed.forEach((m,i)=>{
+      html+=`<div class="review-item"><div class="rq">${i+1}. ${m.q}</div><div class="ry">Your answer: ${m.your}</div><div class="rc">Correct answer: ${m.correct}</div></div>`;
+    });
+    rev.innerHTML=html;
+  } else {
+    rev.innerHTML='<p style="text-align:center;color:var(--green);padding:1rem;font-family:var(--serif);font-size:1.1rem">Perfect score! All 200 correct! 🎉</p>';
+  }
+}
+
+function restart(){
+  cur=0;score=0;answered=false;missed=[];
+  shuffle(shuffled);
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('quiz-main').classList.remove('hidden');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
